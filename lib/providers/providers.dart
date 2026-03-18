@@ -1,0 +1,215 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../models/event.dart';
+import '../services/database_service.dart';
+import '../services/notification_service.dart';
+
+// ─── Database ───
+final databaseProvider = Provider<DatabaseService>((ref) {
+  return DatabaseService();
+});
+
+// ─── Notification ───
+final notificationProvider = Provider<NotificationService>((ref) {
+  return NotificationService();
+});
+
+// ─── Fecha seleccionada ───
+final selectedDateProvider = StateProvider<DateTime>((ref) {
+  return DateTime.now();
+});
+
+// ─── Todos los eventos ───
+final eventsProvider = AsyncNotifierProvider<EventsNotifier, List<AgendaEvent>>(
+  EventsNotifier.new,
+);
+
+class EventsNotifier extends AsyncNotifier<List<AgendaEvent>> {
+  @override
+  Future<List<AgendaEvent>> build() async {
+    final db = ref.read(databaseProvider);
+    return await db.getEvents();
+  }
+
+  Future<void> addEvent(AgendaEvent event) async {
+    final db = ref.read(databaseProvider);
+    final notifier = ref.read(notificationProvider);
+
+    await db.insertEvent(event);
+    await notifier.scheduleNotification(event);
+
+    state = AsyncData(await db.getEvents());
+  }
+
+  Future<void> updateEvent(AgendaEvent event) async {
+    final db = ref.read(databaseProvider);
+    final notifier = ref.read(notificationProvider);
+
+    await db.updateEvent(event);
+    await notifier.cancelNotification(event.id);
+    if (!event.isCompleted) {
+      await notifier.scheduleNotification(event);
+    }
+
+    state = AsyncData(await db.getEvents());
+  }
+
+  Future<void> deleteEvent(String id) async {
+    final db = ref.read(databaseProvider);
+    final notifier = ref.read(notificationProvider);
+
+    await db.deleteEvent(id);
+    await notifier.cancelNotification(id);
+
+    state = AsyncData(await db.getEvents());
+  }
+
+  Future<void> markCompleted(String id, bool completed) async {
+    final db = ref.read(databaseProvider);
+    final notifier = ref.read(notificationProvider);
+
+    await db.markEventCompleted(id, completed);
+    if (completed) {
+      await notifier.cancelNotification(id);
+    }
+
+    state = AsyncData(await db.getEvents());
+  }
+
+  Future<void> snoozeEvent(AgendaEvent event) async {
+    final notifier = ref.read(notificationProvider);
+    await notifier.snoozeNotification(event);
+  }
+
+  Future<void> refresh() async {
+    final db = ref.read(databaseProvider);
+    state = AsyncData(await db.getEvents());
+  }
+}
+
+// ─── Eventos del día seleccionado ───
+final dayEventsProvider = Provider<List<AgendaEvent>>((ref) {
+  final selectedDate = ref.watch(selectedDateProvider);
+  final eventsAsync = ref.watch(eventsProvider);
+
+  return eventsAsync.when(
+    data: (events) {
+      return events.where((e) {
+        return e.dateTime.year == selectedDate.year &&
+            e.dateTime.month == selectedDate.month &&
+            e.dateTime.day == selectedDate.day;
+      }).toList()..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+    },
+    loading: () => [],
+    error: (_, __) => [],
+  );
+});
+
+// ─── Ajustes ───
+final settingsProvider = AsyncNotifierProvider<SettingsNotifier, AppSettings>(
+  SettingsNotifier.new,
+);
+
+class AppSettings {
+  final double fontSize;
+  final bool highContrast;
+  final double volume;
+  final bool vibration;
+  final bool darkMode;
+  final String? emergencyContact;
+  final bool onboardingCompleted;
+
+  const AppSettings({
+    this.fontSize = 1.0,
+    this.highContrast = true,
+    this.volume = 0.8,
+    this.vibration = true,
+    this.darkMode = false,
+    this.emergencyContact,
+    this.onboardingCompleted = false,
+  });
+
+  AppSettings copyWith({
+    double? fontSize,
+    bool? highContrast,
+    double? volume,
+    bool? vibration,
+    bool? darkMode,
+    String? emergencyContact,
+    bool? onboardingCompleted,
+  }) {
+    return AppSettings(
+      fontSize: fontSize ?? this.fontSize,
+      highContrast: highContrast ?? this.highContrast,
+      volume: volume ?? this.volume,
+      vibration: vibration ?? this.vibration,
+      darkMode: darkMode ?? this.darkMode,
+      emergencyContact: emergencyContact ?? this.emergencyContact,
+      onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+    );
+  }
+}
+
+class SettingsNotifier extends AsyncNotifier<AppSettings> {
+  @override
+  Future<AppSettings> build() async {
+    final db = ref.read(databaseProvider);
+    final settings = await db.getAllSettings();
+
+    return AppSettings(
+      fontSize: double.tryParse(settings['fontSize'] ?? '') ?? 1.0,
+      highContrast: settings['highContrast'] != 'false',
+      volume: double.tryParse(settings['volume'] ?? '') ?? 0.8,
+      vibration: settings['vibration'] != 'false',
+      darkMode: settings['darkMode'] == 'true',
+      emergencyContact: settings['emergencyContact'],
+      onboardingCompleted: settings['onboardingCompleted'] == 'true',
+    );
+  }
+
+  Future<void> _save(String key, String value) async {
+    final db = ref.read(databaseProvider);
+    await db.saveSetting(key, value);
+  }
+
+  Future<void> setFontSize(double size) async {
+    await _save('fontSize', size.toString());
+    final current = state.value ?? const AppSettings();
+    state = AsyncData(current.copyWith(fontSize: size));
+  }
+
+  Future<void> setHighContrast(bool value) async {
+    await _save('highContrast', value.toString());
+    final current = state.value ?? const AppSettings();
+    state = AsyncData(current.copyWith(highContrast: value));
+  }
+
+  Future<void> setVolume(double value) async {
+    await _save('volume', value.toString());
+    final current = state.value ?? const AppSettings();
+    state = AsyncData(current.copyWith(volume: value));
+  }
+
+  Future<void> setVibration(bool value) async {
+    await _save('vibration', value.toString());
+    final current = state.value ?? const AppSettings();
+    state = AsyncData(current.copyWith(vibration: value));
+  }
+
+  Future<void> setDarkMode(bool value) async {
+    await _save('darkMode', value.toString());
+    final current = state.value ?? const AppSettings();
+    state = AsyncData(current.copyWith(darkMode: value));
+  }
+
+  Future<void> setEmergencyContact(String contact) async {
+    await _save('emergencyContact', contact);
+    final current = state.value ?? const AppSettings();
+    state = AsyncData(current.copyWith(emergencyContact: contact));
+  }
+
+  Future<void> setOnboardingCompleted(bool value) async {
+    await _save('onboardingCompleted', value.toString());
+    final current = state.value ?? const AppSettings();
+    state = AsyncData(current.copyWith(onboardingCompleted: value));
+  }
+}

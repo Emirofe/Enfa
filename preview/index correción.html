@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuidia – Vista Previa de Diseño</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #E8ECF4 0%, #F5F7FA 50%, #E2E8F0 100%);
+            color: #1A202C;
+            min-height: 100vh;
+        }
+
+        /* ─── Page Header ─── */
+        .page-header {
+            text-align: center;
+            padding: 50px 20px 30px;
+        }
+
+        .page-header h1 {
+            font-size: 42px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #FF6B35, #E8550F);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .page-header p {
+            font-size: 18px;
+            color: #64748B;
+            margin-top: 10px;
+        }
+
+        /* ─── Screen Navigation ─── */
+        .screen-nav {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 20px;
+            flex-wrap: wrap;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .screen-nav button {
+            font-family: 'Outfit', sans-serif;
+            padding: 12px 24px;
+            border: 2px solid rgba(0, 0, 0, 0.08);
+            border-radius: 14px;
+            background: #fff;
+            color: #64748B;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .screen-nav button:hover {
+            border-color: #FF6B35;
+            color: #FF6B35;
+            transform: translateY(-2px);
+        }
+
+        .screen-nav button.active {
+            background: linear-gradient(135deg, #FF6B35, #FF8F66);
+            border-color: transparent;
+            color: white;
+            box-shadow: 0 6px 20px rgba(255, 107, 53, 0.35);
+        }
+
+        /* ─── Phone Frame ─── */
+        .phone-showcase {
+            display: flex;
+            justify-content: center;
+            padding: 30px 20px 60px;
+        }
+
+        .phone-frame {
+            width: 375px;
+            height: 812px;
+            background: #F7F9FC;
+            border-radius: 50px;
+            border: 4px solid #CBD5E1;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.04);
+        }
+
+        .phone-notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 160px;
+            height: 34px;
+            background: #1E293B;
+            border-radius: 0 0 22px 22px;
+            z-index: 50;
+        }
+
+        .phone-notch::after {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 10px;
+            background: #334155;
+            border-radius: 50%;
+        }
+
+        .phone-screen {
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background: linear-gradient(160deg, #F7F9FC, #EEF2F7);
+            scrollbar-width: none;
+        }
+
+        .phone-screen::-webkit-scrollbar {
+            display: none;
+        }
+
+        .phone-content {
+            padding: 48px 0 100px;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .icon-r {
+            font-family: 'Material Icons Round';
+            font-size: 24px;
+            font-style: normal;
+        }
+
+        /* ─── Glass Card (light) ─── */
+        .glass-card {
+            margin: 6px 18px;
+            padding: 16px;
+            background: #FFFFFF;
+            border-radius: 18px;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        /* ─── Buttons ─── */
+        .btn-large {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 10px 20px;
+            padding: 18px;
+            border-radius: 16px;
+            font-size: 20px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-large:hover {
+            transform: scale(0.97);
+            opacity: 0.9;
+        }
+
+        .btn-orange {
+            background: linear-gradient(135deg, #FF6B35, #FF8F66);
+            box-shadow: 0 5px 20px rgba(255, 107, 53, 0.3);
+        }
+
+        .btn-green {
+            background: linear-gradient(135deg, #2ECC71, #27AE60);
+            box-shadow: 0 5px 20px rgba(46, 204, 113, 0.3);
+        }
+
+        .btn-dark {
+            background: linear-gradient(135deg, #94A3B8, #64748B);
+        }
+
+        /* ─── Event Tile ─── */
+        .event-tile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            margin: 0 18px 10px;
+            border-radius: 16px;
+            background: #FFFFFF;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+        }
+
+        .event-tile .ev-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+
+        .event-tile .ev-info {
+            flex: 1;
+        }
+
+        .event-tile .ev-info h4 {
+            font-size: 17px;
+            font-weight: 600;
+            color: #1E293B;
+        }
+
+        .event-tile .ev-info p {
+            font-size: 13px;
+            color: #64748B;
+        }
+
+        .event-tile .ev-time {
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        /* ─── Bottom Nav ─── */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 85px;
+            background: #FFFFFF;
+            border-top: 1px solid rgba(0, 0, 0, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            z-index: 40;
+        }
+
+        .bottom-nav .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+
+        .bottom-nav .nav-item .icon-r {
+            font-size: 26px;
+            color: #94A3B8;
+        }
+
+        .bottom-nav .nav-item span {
+            font-size: 11px;
+            color: #94A3B8;
+        }
+
+        .bottom-nav .nav-item.active .icon-r {
+            color: #FF6B35;
+        }
+
+        .bottom-nav .nav-item.active span {
+            color: #FF6B35;
+        }
+
+        .nav-fab {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #FF6B35, #FF8F66);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 20px rgba(255, 107, 53, 0.4);
+            margin-top: -30px;
+        }
+
+        .nav-fab .icon-r {
+            font-size: 32px;
+            color: white;
+        }
+
+        /* ─── Day Selector ─── */
+        .day-selector {
+            display: flex;
+            gap: 6px;
+            padding: 8px 14px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .day-selector::-webkit-scrollbar {
+            display: none;
+        }
+
+        .day-chip {
+            min-width: 58px;
+            padding: 12px 6px;
+            border-radius: 18px;
+            text-align: center;
+            background: #FFFFFF;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex-shrink: 0;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+        }
+
+        .day-chip.active {
+            background: linear-gradient(135deg, #FF6B35, #FF8F66);
+            box-shadow: 0 4px 14px rgba(255, 107, 53, 0.35);
+            border-color: transparent;
+        }
+
+        .day-chip .day-name {
+            font-size: 12px;
+            color: #94A3B8;
+            font-weight: 600;
+        }
+
+        .day-chip.active .day-name {
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        .day-chip .day-num {
+            font-size: 20px;
+            font-weight: 600;
+            margin: 4px 0 4px;
+            color: #1E293B;
+        }
+
+        .day-chip.active .day-num {
+            color: white;
+        }
+
+        .day-chip .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #FF6B35;
+            margin: 0 auto;
+        }
+
+        .day-chip.active .dot {
+            background: white;
+        }
+
+        /* ─── Scan ─── */
+        .scan-preview {
+            margin: 10px 18px;
+            height: 340px;
+            border-radius: 20px;
+            background: #E2E8F0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scan-corners {
+            position: absolute;
+            inset: 0;
+        }
+
+        .scan-corner {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            border: 3px solid #FF6B35;
+        }
+
+        .scan-corner.tl {
+            top: 25px;
+            left: 25px;
+            border-right: none;
+            border-bottom: none;
+            border-radius: 3px 0 0 0;
+        }
+
+        .scan-corner.tr {
+            top: 25px;
+            right: 25px;
+            border-left: none;
+            border-bottom: none;
+            border-radius: 0 3px 0 0;
+        }
+
+        .scan-corner.bl {
+            bottom: 25px;
+            left: 25px;
+            border-right: none;
+            border-top: none;
+            border-radius: 0 0 0 3px;
+        }
+
+        .scan-corner.br {
+            bottom: 25px;
+            right: 25px;
+            border-left: none;
+            border-top: none;
+            border-radius: 0 0 3px 0;
+        }
+
+        .scan-line {
+            position: absolute;
+            left: 30px;
+            right: 30px;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #2ECC71, transparent);
+            box-shadow: 0 0 12px rgba(46, 204, 113, 0.5);
+            animation: scanMove 2s ease-in-out infinite;
+        }
+
+        @keyframes scanMove {
+
+            0%,
+            100% {
+                top: 30px;
+            }
+
+            50% {
+                top: calc(100% - 30px);
+            }
+        }
+
+        /* ─── Form ─── */
+        .form-group {
+            margin: 14px 20px;
+        }
+
+        .form-label {
+            font-size: 15px;
+            color: #64748B;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 16px 18px;
+            background: #F1F5F9;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            border-radius: 14px;
+            color: #1E293B;
+            font-size: 17px;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .type-selector {
+            display: flex;
+            gap: 10px;
+            margin: 0 20px;
+        }
+
+        .type-chip {
+            flex: 1;
+            padding: 14px 8px;
+            border-radius: 16px;
+            text-align: center;
+            background: #F1F5F9;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .type-chip.active {
+            border-color: #FF6B35;
+            background: rgba(255, 107, 53, 0.08);
+        }
+
+        .type-chip .icon-r {
+            display: block;
+            margin: 0 auto 6px;
+            font-size: 28px;
+            color: #94A3B8;
+        }
+
+        .type-chip.active .icon-r {
+            color: #FF6B35;
+        }
+
+        .type-chip span {
+            font-size: 11px;
+            color: #94A3B8;
+        }
+
+        .type-chip.active span {
+            color: #FF6B35;
+            font-weight: 600;
+        }
+
+        .freq-chips {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 0 20px;
+        }
+
+        .freq-chip {
+            padding: 12px 18px;
+            border-radius: 14px;
+            background: #F1F5F9;
+            color: #64748B;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .freq-chip.active {
+            background: linear-gradient(135deg, #FF6B35, #FF8F66);
+            color: white;
+            box-shadow: 0 3px 12px rgba(255, 107, 53, 0.3);
+            font-weight: 600;
+        }
+
+        .photo-upload {
+            margin: 0 20px;
+            height: 100px;
+            border: 2px dashed #FF6B35;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #FF6B35;
+            gap: 6px;
+        }
+
+        .photo-upload .icon-r {
+            font-size: 36px;
+        }
+
+        .photo-upload span {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .time-display {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin: 0 20px;
+            padding: 16px 18px;
+            background: #F1F5F9;
+            border-radius: 14px;
+        }
+
+        .time-display .icon-r {
+            color: #FF6B35;
+            font-size: 28px;
+        }
+
+        .time-display .time-val {
+            font-size: 28px;
+            font-weight: 600;
+            flex: 1;
+            color: #1E293B;
+        }
+
+        .time-display .edit-icon {
+            color: #94A3B8;
+        }
+
+        /* ─── Alert ─── */
+        .alert-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 80px 20px 30px;
+            text-align: center;
+        }
+
+        .alert-bell {
+            width: 90px;
+            height: 90px;
+            background: linear-gradient(135deg, #F59E0B, #F97316);
+            border-radius: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 30px rgba(249, 115, 22, 0.35);
+            animation: alertPulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes alertPulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.08);
+            }
+        }
+
+        .alert-bell .icon-r {
+            font-size: 50px;
+            color: white;
+        }
+
+        .alert-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: #D97706;
+            margin-top: 28px;
+        }
+
+        .alert-subtitle {
+            font-size: 19px;
+            color: #475569;
+            margin-top: 8px;
+        }
+
+        .med-card {
+            margin: 30px 20px;
+            padding: 24px;
+            background: #FFFFFF;
+            border-radius: 20px;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+            text-align: center;
+        }
+
+        .med-card .med-icon-box {
+            width: 72px;
+            height: 72px;
+            background: rgba(255, 107, 53, 0.1);
+            border-radius: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+        }
+
+        .med-card .med-icon-box .icon-r {
+            font-size: 40px;
+            color: #FF6B35;
+        }
+
+        .med-card h3 {
+            font-size: 24px;
+            font-weight: 600;
+            color: #1E293B;
+        }
+
+        .med-card .dose {
+            font-size: 20px;
+            color: #475569;
+            margin-top: 6px;
+        }
+
+        .med-card .time-badge {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 6px 16px;
+            background: rgba(255, 107, 53, 0.08);
+            border-radius: 20px;
+            color: #FF6B35;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        /* ─── Settings ─── */
+        .setting-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .setting-row .icon-r {
+            color: #FF6B35;
+            font-size: 24px;
+        }
+
+        .setting-row .setting-label {
+            flex: 1;
+            font-size: 17px;
+            color: #1E293B;
+        }
+
+        .toggle-track {
+            width: 48px;
+            height: 28px;
+            border-radius: 14px;
+            background: #CBD5E1;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .toggle-track.on {
+            background: rgba(255, 107, 53, 0.4);
+        }
+
+        .toggle-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #94A3B8;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: all 0.3s;
+        }
+
+        .toggle-track.on .toggle-thumb {
+            left: 23px;
+            background: #FF6B35;
+        }
+
+        .slider-track {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #E2E8F0;
+            position: relative;
+            margin: 0 10px;
+        }
+
+        .slider-fill {
+            height: 100%;
+            border-radius: 3px;
+            position: absolute;
+            left: 0;
+            top: 0;
+        }
+
+        .slider-fill.orange {
+            background: #FF6B35;
+            width: 70%;
+        }
+
+        .slider-fill.green {
+            background: #2ECC71;
+            width: 80%;
+        }
+
+        .slider-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            position: absolute;
+            top: -8px;
+        }
+
+        .slider-thumb.orange {
+            background: #FF6B35;
+            right: 30%;
+        }
+
+        .slider-thumb.green {
+            background: #2ECC71;
+            right: 20%;
+        }
+
+        .profile-box {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .profile-avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #FF6B35, #FF8F66);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .profile-avatar .icon-r {
+            font-size: 34px;
+            color: white;
+        }
+
+        /* ─── Scan Results ─── */
+        .scan-success {
+            margin: 10px 18px;
+            padding: 18px;
+            background: linear-gradient(135deg, #2ECC71, #27AE60);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 4px 18px rgba(46, 204, 113, 0.3);
+        }
+
+        .scan-success .icon-r {
+            font-size: 34px;
+            color: white;
+        }
+
+        .scan-success h4 {
+            font-size: 18px;
+            color: white;
+        }
+
+        .scan-success p {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .med-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 0 18px 8px;
+            padding: 14px;
+            background: #FFFFFF;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 107, 53, 0.12);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+        }
+
+        .med-item .mi-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 13px;
+            background: rgba(255, 107, 53, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .med-item .mi-icon .icon-r {
+            color: #FF6B35;
+            font-size: 26px;
+        }
+
+        .med-item .mi-info {
+            flex: 1;
+        }
+
+        .med-item .mi-info h4 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1E293B;
+        }
+
+        .med-item .mi-info p {
+            font-size: 12px;
+            color: #64748B;
+        }
+
+        .med-item .check .icon-r {
+            color: #2ECC71;
+            font-size: 24px;
+        }
+
+        /* ─── Splash ─── */
+        .splash-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-height: 710px;
+            padding: 40px 20px;
+        }
+
+        .splash-logo {
+            width: 120px;
+            height: 120px;
+            background: linear-gradient(135deg, #FF6B35, #FF8F66);
+            border-radius: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px rgba(255, 107, 53, 0.35);
+            animation: splashPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes splashPulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                box-shadow: 0 10px 30px rgba(255, 107, 53, 0.35);
+            }
+
+            50% {
+                transform: scale(1.06);
+                box-shadow: 0 15px 40px rgba(255, 107, 53, 0.45);
+            }
+        }
+
+        .splash-logo .icon-r {
+            font-size: 65px;
+            color: white;
+        }
+
+        .splash-title {
+            font-size: 36px;
+            font-weight: 700;
+            margin-top: 36px;
+            color: #1E293B;
+        }
+
+        .splash-sub {
+            font-size: 19px;
+            color: #64748B;
+            margin-top: 10px;
+        }
+
+        .loading-dots {
+            display: flex;
+            gap: 10px;
+            margin-top: 45px;
+        }
+
+        .loading-dots span {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #FF6B35;
+            animation: dotBounce 1.2s ease-in-out infinite;
+        }
+
+        .loading-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .loading-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes dotBounce {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0);
+            }
+
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+
+        /* ─── Notif ─── */
+        .notif-bell {
+            width: 44px;
+            height: 44px;
+            background: #F1F5F9;
+            border-radius: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .notif-bell .icon-r {
+            font-size: 24px;
+            color: #475569;
+        }
+
+        .notif-dot {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 9px;
+            height: 9px;
+            background: #E74C3C;
+            border-radius: 50%;
+        }
+
+        /* ─── Responsive ─── */
+        @media (max-width: 450px) {
+            .phone-frame {
+                width: 100%;
+                height: 92vh;
+                border-radius: 0;
+                border: none;
+            }
+
+            .phone-notch {
+                display: none;
+            }
+
+            .page-header h1 {
+                font-size: 28px;
+            }
+
+            .screen-nav button {
+                font-size: 13px;
+                padding: 8px 16px;
+            }
+        }
+
+        .screen-section-title {
+            font-size: 19px;
+            font-weight: 600;
+            margin: 16px 22px 10px;
+            color: #1E293B;
+        }
+
+        .back-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 18px 8px;
+        }
+
+        .back-header .icon-r {
+            font-size: 26px;
+            color: #1E293B;
+            cursor: pointer;
+        }
+
+        .back-header h2 {
+            font-size: 22px;
+            font-weight: 600;
+            color: #1E293B;
+        }
+
+        .extracted-text {
+            margin: 8px 18px;
+            padding: 18px;
+            background: #FFFFFF;
+            border-radius: 18px;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            font-size: 14px;
+            color: #475569;
+            line-height: 1.7;
+            white-space: pre-line;
+        }
+
+        .event-badge {
+            padding: 5px 14px;
+            background: rgba(255, 107, 53, 0.1);
+            border-radius: 20px;
+            font-size: 15px;
+            color: #FF6B35;
+            font-weight: 600;
+        }
+
+        .emergency-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .emergency-icon {
+            width: 44px;
+            height: 44px;
+            background: rgba(231, 76, 60, 0.1);
+            border-radius: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .emergency-icon .icon-r {
+            color: #E74C3C;
+            font-size: 24px;
+        }
+
+        .version-text {
+            text-align: center;
+            font-size: 13px;
+            color: #94A3B8;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="page-header">
+        <h1>Kuidia – Vista Previa</h1>
+        <p>Diseño de interfaz para adultos mayores · Cada pantalla como se vería en un celular</p>
+    </div>
+
+    <div class="screen-nav" id="screenNav">
+        <button class="active" onclick="showScreen('splash')">Splash</button>
+        <button onclick="showScreen('scan')">Escanear</button>
+        <button onclick="showScreen('scanResult')">Resultado OCR</button>
+        <button onclick="showScreen('home')">Inicio</button>
+        <button onclick="showScreen('addMed')">Agregar</button>
+        <button onclick="showScreen('alert')">Alerta</button>
+        <button onclick="showScreen('settings')">Ajustes</button>
+    </div>
+
+    <div class="phone-showcase">
+        <div class="phone-frame">
+            <div class="phone-notch"></div>
+            <div class="phone-screen">
+
+                <!-- ════════════════ SPLASH ════════════════ -->
+                <div class="screen active" id="screen-splash">
+                    <div class="splash-center">
+                        <div class="splash-logo">
+                            <i class="icon-r">calendar_month</i>
+                        </div>
+                        <div class="splash-title">Kuidia</div>
+                        <div class="splash-sub">Tu compañero de salud diario</div>
+                        <div class="loading-dots">
+                            <span></span><span></span><span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ════════════════ HOME ════════════════ -->
+                <div class="screen" id="screen-home">
+                    <div class="phone-content">
+                        <div style="padding: 16px 22px; display: flex; align-items: center; gap: 14px;">
+                            <div
+                                style="width: 48px; height: 48px; background: linear-gradient(135deg, #FF6B35, #FF8F66); border-radius: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(255,107,53,0.25);">
+                                <i class="icon-r" style="font-size: 26px; color: white;">calendar_month</i>
+                            </div>
+                            <div style="flex: 1;">
+                                <div style="font-size: 26px; font-weight: 700; color: #1E293B;">Kuidia</div>
+                                <div style="font-size: 14px; color: #64748B;">Martes 25 febrero</div>
+                            </div>
+                            <div class="notif-bell">
+                                <i class="icon-r">notifications</i>
+                                <div class="notif-dot"></div>
+                            </div>
+                        </div>
+
+                        <div class="day-selector">
+                            <div class="day-chip">
+                                <div class="day-name">LUN</div>
+                                <div class="day-num">24</div>
+                            </div>
+                            <div class="day-chip active">
+                                <div class="day-name">MAR</div>
+                                <div class="day-num">25</div>
+                                <div class="dot"></div>
+                            </div>
+                            <div class="day-chip">
+                                <div class="day-name">MIÉ</div>
+                                <div class="day-num">26</div>
+                                <div class="dot"></div>
+                            </div>
+                            <div class="day-chip">
+                                <div class="day-name">JUE</div>
+                                <div class="day-num">27</div>
+                            </div>
+                            <div class="day-chip">
+                                <div class="day-name">VIE</div>
+                                <div class="day-num">28</div>
+                                <div class="dot"></div>
+                            </div>
+                            <div class="day-chip">
+                                <div class="day-name">SÁB</div>
+                                <div class="day-num">1</div>
+                            </div>
+                            <div class="day-chip">
+                                <div class="day-name">DOM</div>
+                                <div class="day-num">2</div>
+                            </div>
+                        </div>
+
+                        <div
+                            style="display: flex; align-items: center; justify-content: space-between; padding: 14px 22px;">
+                            <div style="font-size: 20px; font-weight: 600; color: #1E293B;">Martes 25</div>
+                            <span class="event-badge">5 eventos</span>
+                        </div>
+
+                        <div class="event-tile">
+                            <div class="ev-icon" style="background: rgba(255,107,53,0.1);"><i class="icon-r"
+                                    style="color: #FF6B35;">medication</i></div>
+                            <div class="ev-info">
+                                <h4>Metformina 500mg</h4>
+                                <p>1 tableta · Cada 8 horas</p>
+                            </div>
+                            <div class="ev-time" style="background: rgba(255,107,53,0.08); color: #FF6B35;">8:00 AM
+                            </div>
+                        </div>
+                        <div class="event-tile">
+                            <div class="ev-icon" style="background: rgba(59,130,246,0.1);"><i class="icon-r"
+                                    style="color: #3B82F6;">local_hospital</i></div>
+                            <div class="ev-info">
+                                <h4>Dr. García - Cardio</h4>
+                                <p>Hospital General</p>
+                            </div>
+                            <div class="ev-time" style="background: rgba(59,130,246,0.08); color: #3B82F6;">10:00 AM
+                            </div>
+                        </div>
+                        <div class="event-tile">
+                            <div class="ev-icon" style="background: rgba(255,107,53,0.1);"><i class="icon-r"
+                                    style="color: #FF6B35;">medication</i></div>
+                            <div class="ev-info">
+                                <h4>Losartán 50mg</h4>
+                                <p>1 tableta · Cada 12 horas</p>
+                            </div>
+                            <div class="ev-time" style="background: rgba(255,107,53,0.08); color: #FF6B35;">2:00 PM
+                            </div>
+                        </div>
+                        <div class="event-tile">
+                            <div class="ev-icon" style="background: rgba(46,204,113,0.1);"><i class="icon-r"
+                                    style="color: #2ECC71;">directions_walk</i></div>
+                            <div class="ev-info">
+                                <h4>Caminata vespertina</h4>
+                                <p>30 minutos · Parque</p>
+                            </div>
+                            <div class="ev-time" style="background: rgba(46,204,113,0.08); color: #2ECC71;">5:00 PM
+                            </div>
+                        </div>
+                        <div class="event-tile">
+                            <div class="ev-icon" style="background: rgba(255,107,53,0.1);"><i class="icon-r"
+                                    style="color: #FF6B35;">medication</i></div>
+                            <div class="ev-info">
+                                <h4>Aspirina 100mg</h4>
+                                <p>1 tableta · Diaria</p>
+                            </div>
+                            <div class="ev-time" style="background: rgba(255,107,53,0.08); color: #FF6B35;">9:00 PM
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bottom-nav">
+                        <div class="nav-item active"><i class="icon-r">home</i><span>Inicio</span></div>
+                        <div class="nav-item"><i class="icon-r">document_scanner</i><span>Escanear</span></div>
+                        <div class="nav-fab"><i class="icon-r">add</i></div>
+                        <div class="nav-item"><i class="icon-r">settings</i><span>Ajustes</span></div>
+                        <div style="width: 50px;"></div>
+                    </div>
+                </div>
+
+                <!-- ════════════════ SCAN ════════════════ -->
+                <div class="screen" id="screen-scan">
+                    <div class="phone-content">
+                        <div class="back-header">
+                            <i class="icon-r">arrow_back</i>
+                            <h2>Escanear Receta</h2>
+                        </div>
+                        <div class="scan-preview">
+                            <div class="scan-corners">
+                                <div class="scan-corner tl"></div>
+                                <div class="scan-corner tr"></div>
+                                <div class="scan-corner bl"></div>
+                                <div class="scan-corner br"></div>
+                            </div>
+                            <div class="scan-line"></div>
+                            <i class="icon-r" style="font-size: 60px; color: #000000;">document_scanner</i>
+                            <div style="font-size: 15px; color: #000000; margin-top: 12px;">Escaneando...
+                            </div>
+                        </div>
+                        <div style="text-align: center; padding: 14px 20px; font-size: 19px; color: #475569;">
+                            Analizando tu receta...
+                        </div>
+                        <div style="display: flex; gap: 12px; padding: 0 20px;">
+                            <div
+                                style="flex: 1; padding: 16px; background: #FFFFFF; border-radius: 16px; border: 1px solid rgba(0,0,0,0.08); text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                                <i class="icon-r" style="color: #475569; font-size: 24px;">photo_library</i>
+                                <span style="font-size: 17px; color: #475569;">Galería</span>
+                            </div>
+                            <div class="btn-large btn-green" style="flex: 2; margin: 0; font-size: 19px;">
+                                Capturar
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ════════════════ SCAN RESULT ════════════════ -->
+                <div class="screen" id="screen-scanResult">
+                    <div class="phone-content">
+                        <div class="back-header">
+                            <i class="icon-r">arrow_back</i>
+                            <h2>Escanear Receta</h2>
+                        </div>
+                        <div class="scan-success">
+                            <i class="icon-r">check_circle</i>
+                            <div>
+                                <h4>¡Receta escaneada!</h4>
+                                <p>Se detectaron 3 medicamentos</p>
+                            </div>
+                        </div>
+                        <div class="screen-section-title">Texto extraído:</div>
+                        <div class="extracted-text">Dr. García López
+                            Cédula: 12345678
+                            Fecha: 24/02/2026
+
+                            Rx:
+
+                            1. Metformina 500mg
+                            1 tableta cada 8 horas
+                            con alimentos — 30 días
+
+                            2. Losartán 50mg
+                            1 tableta cada 12 horas
+                            en ayunas — 30 días
+
+                            3. Aspirina 100mg
+                            1 tableta diaria
+                            después de comer — 30 días</div>
+                        <div class="screen-section-title">Medicamentos detectados:</div>
+                        <div class="med-item">
+                            <div class="mi-icon"><i class="icon-r">medication</i></div>
+                            <div class="mi-info">
+                                <h4>Metformina 500mg</h4>
+                                <p>1 tab c/8 hrs · 30 días</p>
+                            </div>
+                            <div class="check"><i class="icon-r">check_circle</i></div>
+                        </div>
+                        <div class="med-item">
+                            <div class="mi-icon"><i class="icon-r">medication</i></div>
+                            <div class="mi-info">
+                                <h4>Losartán 50mg</h4>
+                                <p>1 tab c/12 hrs · 30 días</p>
+                            </div>
+                            <div class="check"><i class="icon-r">check_circle</i></div>
+                        </div>
+                        <div class="med-item">
+                            <div class="mi-icon"><i class="icon-r">medication</i></div>
+                            <div class="mi-info">
+                                <h4>Aspirina 100mg</h4>
+                                <p>1 tab diaria · 30 días</p>
+                            </div>
+                            <div class="check"><i class="icon-r">check_circle</i></div>
+                        </div>
+                        <div class="btn-large btn-green" style="margin-top: 16px;">Agregar a Kuidia</div>
+                        <div class="btn-large btn-orange">Escanear otra vez</div>
+                    </div>
+                </div>
+
+                <!-- ════════════════ ADD MEDICATION ════════════════ -->
+                <div class="screen" id="screen-addMed">
+                    <div class="phone-content">
+                        <div class="back-header">
+                            <i class="icon-r">arrow_back</i>
+                            <h2>Agregar Evento</h2>
+                        </div>
+                        <div class="form-group">
+                            <div class="form-label">Tipo de evento</div>
+                        </div>
+                        <div class="type-selector">
+                            <div class="type-chip active"><i class="icon-r">medication</i><span>Medicamento</span></div>
+                            <div class="type-chip"><i class="icon-r">local_hospital</i><span>Cita Médica</span></div>
+                            <div class="type-chip"><i class="icon-r">directions_walk</i><span>Actividad</span></div>
+                        </div>
+                        <div class="form-group">
+                            <div class="form-label">Nombre</div>
+                            <input class="form-input" value="Metformina 500mg" readonly>
+                        </div>
+                        <div class="form-group">
+                            <div class="form-label">Foto (opcional)</div>
+                        </div>
+                        <div class="photo-upload">
+                            <i class="icon-r">add_a_photo</i>
+                            <span>Tomar foto o elegir de galería</span>
+                        </div>
+                        <div class="form-group">
+                            <div class="form-label">Dosis</div>
+                            <input class="form-input" value="1 tableta" readonly>
+                        </div>
+                        <div class="form-group">
+                            <div class="form-label">Hora</div>
+                        </div>
+                        <div class="time-display">
+                            <i class="icon-r">access_time</i>
+                            <div class="time-val">8:00 AM</div>
+                            <span class="edit-icon"
+                                style="font-size: 16px; font-weight: 700; color: #1E293B; cursor: pointer; background: #E2E8F0; padding: 6px 14px; border-radius: 10px; border: 1px solid #CBD5E1;">Cambiar</span>
+                        </div>
+                        <div class="form-group">
+                            <div class="form-label">Frecuencia</div>
+                        </div>
+                        <div class="freq-chips">
+                            <div class="freq-chip">Cada 8 hrs</div>
+                            <div class="freq-chip">Cada 12 hrs</div>
+                            <div class="freq-chip active">Diario</div>
+                            <div class="freq-chip">Semanal</div>
+                        </div>
+                        <div class="btn-large btn-green" style="margin-top: 24px;">
+                            <i class="icon-r" style="font-size: 24px;">save</i>
+                            Guardar
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ════════════════ ALERT ════════════════ -->
+                <div class="screen" id="screen-alert">
+                    <div class="phone-content" style="padding-top: 34px;">
+                        <div style="text-align: right; padding: 10px 18px;">
+                            <i class="icon-r" style="color: #94A3B8; font-size: 28px; cursor: pointer;">close</i>
+                        </div>
+                        <div class="alert-center">
+                            <div
+                                style="width: 130px; height: 130px; border-radius: 28px; overflow: hidden; box-shadow: 0 0 30px rgba(255, 107, 53, 0.35); animation: alertPulse 1.5s ease-in-out infinite; border: 3px solid #FF6B35;">
+                                <img src="med1.png" alt="Foto del medicamento"
+                                    style="width: 100%; height: 100%; object-fit: cover;">
+                            </div>
+                            <div class="alert-title">¡Recordatorio!</div>
+                            <div class="alert-subtitle">Hora de tu medicamento</div>
+                        </div>
+                        <div class="med-card">
+                            <div class="med-icon-box">
+                                <i class="icon-r">medication</i>
+                            </div>
+                            <h3>Metformina 500mg</h3>
+                            <div class="dose">1 tableta</div>
+                            <div class="time-badge">8:00 AM</div>
+                        </div>
+                        <div class="btn-large btn-green" style="height: 66px;">
+                            <i class="icon-r" style="font-size: 24px;">check_circle</i>
+                            Ya lo tomé
+                        </div>
+                        <div class="btn-large btn-dark" style="height: 60px;">
+                            Recordar en 10 min
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ════════════════ SETTINGS ════════════════ -->
+                <div class="screen" id="screen-settings">
+                    <div class="phone-content">
+                        <div class="back-header">
+                            <i class="icon-r">arrow_back</i>
+                            <h2>Ajustes</h2>
+                        </div>
+                        <div class="glass-card">
+                            <div class="profile-box">
+                                <div class="profile-avatar"><i class="icon-r">person</i></div>
+                                <div style="flex: 1;">
+                                    <div style="font-size: 18px; font-weight: 600; color: #1E293B;">Usuario</div>
+                                    <div style="font-size: 13px; color: #64748B;">Mi perfil de salud</div>
+                                </div>
+                                <i class="icon-r" style="color: #94A3B8;">chevron_right</i>
+                            </div>
+                        </div>
+
+                        <div class="screen-section-title">Accesibilidad</div>
+                        <div class="glass-card">
+                            <div class="setting-row">
+                                <i class="icon-r">text_fields</i>
+                                <span class="setting-label">Tamaño de texto</span>
+                            </div>
+                            <div style="display: flex; align-items: center; margin-top: 12px;">
+                                <span style="font-size: 13px; color: #94A3B8;">A</span>
+                                <div class="slider-track">
+                                    <div class="slider-fill orange"></div>
+                                    <div class="slider-thumb orange"></div>
+                                </div>
+                                <span style="font-size: 24px; font-weight: 700; color: #1E293B;">A</span>
+                            </div>
+                        </div>
+                        <div class="glass-card">
+                            <div class="setting-row">
+                                <i class="icon-r">contrast</i>
+                                <span class="setting-label">Alto contraste</span>
+                                <div class="toggle-track on">
+                                    <div class="toggle-thumb"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="screen-section-title">Notificaciones</div>
+                        <div class="glass-card">
+                            <div class="setting-row">
+                                <i class="icon-r">volume_up</i>
+                                <span class="setting-label">Volumen de alertas</span>
+                            </div>
+                            <div style="display: flex; align-items: center; margin-top: 12px;">
+                                <i class="icon-r" style="font-size: 20px; color: #94A3B8;">volume_mute</i>
+                                <div class="slider-track">
+                                    <div class="slider-fill green"></div>
+                                    <div class="slider-thumb green"></div>
+                                </div>
+                                <i class="icon-r" style="font-size: 20px; color: #2ECC71;">volume_up</i>
+                            </div>
+                        </div>
+                        <div class="glass-card">
+                            <div class="setting-row">
+                                <i class="icon-r">vibration</i>
+                                <span class="setting-label">Vibración</span>
+                                <div class="toggle-track on">
+                                    <div class="toggle-thumb"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="screen-section-title">General</div>
+                        <div class="glass-card">
+                            <div class="setting-row">
+                                <i class="icon-r">dark_mode</i>
+                                <span class="setting-label">Modo oscuro</span>
+                                <div class="toggle-track on">
+                                    <div class="toggle-thumb"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-card">
+                            <div class="emergency-row">
+                                <div class="emergency-icon"><i class="icon-r">emergency</i></div>
+                                <div style="flex: 1;">
+                                    <div style="font-size: 17px; font-weight: 500; color: #1E293B;">Contacto de
+                                        emergencia</div>
+                                    <div style="font-size: 13px; color: #64748B;">+52 55 1234 5678</div>
+                                </div>
+                                <i class="icon-r" style="color: #94A3B8;">chevron_right</i>
+                            </div>
+                        </div>
+
+                        <div class="version-text">Kuidia v1.0.0 · by Kuidia</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showScreen(name) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('screen-' + name).classList.add('active');
+            document.querySelectorAll('.screen-nav button').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            document.querySelector('.phone-screen').scrollTop = 0;
+        }
+    </script>
+</body>
+
+</html>
