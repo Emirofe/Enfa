@@ -28,12 +28,20 @@ class KuidiaApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settingsAsync = ref.watch(settingsProvider);
     final isDarkMode = settingsAsync.valueOrNull?.darkMode ?? false;
+    final isHighContrast = settingsAsync.valueOrNull?.highContrast ?? false;
     final fontScale = settingsAsync.valueOrNull?.fontSize ?? 1.0;
+
+    ThemeData appTheme;
+    if (isDarkMode) {
+      appTheme = isHighContrast ? AppTheme.highContrastDarkTheme : AppTheme.darkTheme;
+    } else {
+      appTheme = isHighContrast ? AppTheme.highContrastLightTheme : AppTheme.lightTheme;
+    }
 
     return MaterialApp(
       title: 'Kuidia',
       debugShowCheckedModeBanner: false,
-      theme: isDarkMode ? AppTheme.darkTheme : AppTheme.lightTheme,
+      theme: appTheme,
       home: const AppEntry(),
       builder: (context, child) {
         final mediaQuery = MediaQuery.of(context);
