@@ -24,7 +24,6 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
 
   bool _scanning = false;
   bool _hasResult = false;
-  String _recognizedText = '';
   List<ParsedMedication> _medications = [];
 
   @override
@@ -67,7 +66,6 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
       final meds = _ocrService.extractMedications(text);
 
       setState(() {
-        _recognizedText = text;
         _medications = meds;
         _scanning = false;
         _hasResult = true;
@@ -79,6 +77,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
           SnackBar(
             content: Text('Error al escanear: $e'),
             backgroundColor: AppTheme.alertRed,
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 90),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         );
       }
@@ -87,7 +88,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
 
   Future<void> _addAllMedications() async {
     final now = DateTime.now();
+    final startDate = DateTime(now.year, now.month, now.day);
+
     for (final med in _medications) {
+      final endDate = med.durationDays != null
+          ? startDate.add(Duration(days: med.durationDays! - 1))
+          : null;
+
       final event = AgendaEvent(
         id: const Uuid().v4(),
         title: med.name,
@@ -95,6 +102,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
         type: EventType.medication,
         dose: med.dose,
         frequency: med.frequency,
+        startDate: startDate,
+        endDate: endDate,
       );
       await ref.read(eventsProvider.notifier).addEvent(event);
     }
@@ -105,12 +114,15 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
           content: Text(
             '${_medications.length} medicamento${_medications.length == 1 ? '' : 's'} agregado${_medications.length == 1 ? '' : 's'}',
           ),
+          duration: const Duration(seconds: 2),
           backgroundColor: AppTheme.confirmGreen,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 90),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       );
       setState(() {
         _hasResult = false;
-        _recognizedText = '';
         _medications = [];
       });
     }
@@ -397,11 +409,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: AppTheme.greenGradient,
+              gradient: AppTheme.orangeGradient,
               borderRadius: BorderRadius.circular(18),
               boxShadow: [
                 BoxShadow(
-                  color: AppTheme.confirmGreen.withValues(alpha: 0.4),
+                  color: AppTheme.accentOrange.withValues(alpha: 0.4),
                   blurRadius: 18,
                   offset: const Offset(0, 4),
                 ),
@@ -527,11 +539,6 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
               label: 'Agregar a Kuidia',
               icon: Icons.add_circle_rounded,
               onPressed: () => _addAllMedications(),
-              gradientColors: [
-                AppTheme.confirmGreen,
-                AppTheme.confirmGreenDark,
-              ],
-              shadow: AppTheme.glowGreen,
               height: 66,
             ),
 
@@ -542,7 +549,6 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
             onPressed: () {
               setState(() {
                 _hasResult = false;
-                _recognizedText = '';
                 _medications = [];
               });
             },

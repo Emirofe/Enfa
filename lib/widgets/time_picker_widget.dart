@@ -225,7 +225,7 @@ class _ScrollTimePickerState extends State<ScrollTimePicker> {
         _buildWheel(
           controller: _minuteController,
           itemCount: _minuteCount,
-          labelBuilder: (i) => '${(i * _minuteStep).toString().padLeft(2, '0')}',
+          labelBuilder: (i) => (i * _minuteStep).toString().padLeft(2, '0'),
           onChanged: (i) {
             _selectedMinute = i;
             _notifyChange();

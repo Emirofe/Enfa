@@ -34,11 +34,10 @@ class NotificationService {
     );
 
     // Solicitar permiso en Android 13+
-    await _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.requestNotificationsPermission();
+    final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    await androidPlugin?.requestNotificationsPermission();
+    await androidPlugin?.requestExactAlarmsPermission();
   }
 
   /// Programa una notificación para un evento
@@ -56,15 +55,19 @@ class NotificationService {
       priority: Priority.high,
       icon: '@mipmap/ic_launcher',
       largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+      sound: const RawResourceAndroidNotificationSound('tranquil'),
+      enableVibration: true,
+      autoCancel: true,
       styleInformation: BigTextStyleInformation(
         _notificationBody(event),
         contentTitle: '¡Recordatorio!',
         summaryText: 'Kuidia',
       ),
-      autoCancel: true,
     );
 
-    final details = NotificationDetails(android: androidDetails);
+    final details = NotificationDetails(
+      android: androidDetails,
+    );
 
     await _plugin.zonedSchedule(
       event.id.hashCode,
@@ -72,7 +75,7 @@ class NotificationService {
       _notificationBody(event),
       scheduledDate,
       details,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
       payload: event.id,
@@ -95,13 +98,15 @@ class NotificationService {
       tz.local,
     ).add(const Duration(minutes: 10));
 
-    final androidDetails = AndroidNotificationDetails(
+    final androidDetails = const AndroidNotificationDetails(
       'kuidia_reminders',
       'Recordatorios de Kuidia',
       channelDescription: 'Notificaciones de medicamentos y eventos',
       importance: Importance.high,
       priority: Priority.high,
       icon: '@mipmap/ic_launcher',
+      sound: RawResourceAndroidNotificationSound('tranquil'),
+      enableVibration: true,
     );
 
     final details = NotificationDetails(android: androidDetails);
@@ -112,7 +117,7 @@ class NotificationService {
       '(Pospuesto) ${_notificationBody(event)}',
       snoozeTime,
       details,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
       payload: event.id,

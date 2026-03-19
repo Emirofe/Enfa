@@ -117,7 +117,7 @@ final dayEventsProvider = Provider<List<AgendaEvent>>((ref) {
         ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
     },
     loading: () => [],
-    error: (_, __) => [],
+    error: (_, _) => [],
   );
 });
 
@@ -135,6 +135,7 @@ class AppSettings {
   final String? emergencyContact;
   final bool onboardingCompleted;
   final bool homeGuideShown;
+  final double vibrationIntensity;
 
   const AppSettings({
     this.fontSize = 1.0,
@@ -145,6 +146,7 @@ class AppSettings {
     this.emergencyContact,
     this.onboardingCompleted = false,
     this.homeGuideShown = false,
+    this.vibrationIntensity = 0.8,
   });
 
   AppSettings copyWith({
@@ -156,6 +158,7 @@ class AppSettings {
     String? emergencyContact,
     bool? onboardingCompleted,
     bool? homeGuideShown,
+    double? vibrationIntensity,
   }) {
     return AppSettings(
       fontSize: fontSize ?? this.fontSize,
@@ -166,6 +169,7 @@ class AppSettings {
       emergencyContact: emergencyContact ?? this.emergencyContact,
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
       homeGuideShown: homeGuideShown ?? this.homeGuideShown,
+      vibrationIntensity: vibrationIntensity ?? this.vibrationIntensity,
     );
   }
 }
@@ -177,14 +181,15 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
     final settings = await db.getAllSettings();
 
     return AppSettings(
-      fontSize: double.tryParse(settings['fontSize'] ?? '') ?? 1.0,
-      highContrast: settings['highContrast'] != 'false',
-      volume: double.tryParse(settings['volume'] ?? '') ?? 0.8,
-      vibration: settings['vibration'] != 'false',
-      darkMode: settings['darkMode'] == 'true',
-      emergencyContact: settings['emergencyContact'],
-      onboardingCompleted: settings['onboardingCompleted'] == 'true',
-      homeGuideShown: settings['homeGuideShown'] == 'true',
+      fontSize: double.tryParse(settings['fontSize']?.toString() ?? '') ?? 1.0,
+      highContrast: settings['highContrast']?.toString() != 'false',
+      volume: double.tryParse(settings['volume']?.toString() ?? '') ?? 0.8,
+      vibration: settings['vibration']?.toString() != 'false',
+      darkMode: settings['darkMode']?.toString() == 'true',
+      emergencyContact: settings['emergencyContact']?.toString(),
+      onboardingCompleted: settings['onboardingCompleted']?.toString() == 'true',
+      homeGuideShown: settings['homeGuideShown']?.toString() == 'true',
+      vibrationIntensity: double.tryParse(settings['vibrationIntensity']?.toString() ?? '') ?? 0.8,
     );
   }
 
@@ -227,6 +232,12 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
     await _save('emergencyContact', contact);
     final current = state.value ?? const AppSettings();
     state = AsyncData(current.copyWith(emergencyContact: contact));
+  }
+
+  Future<void> setVibrationIntensity(double value) async {
+    await _save('vibrationIntensity', value.toString());
+    final current = state.value ?? const AppSettings();
+    state = AsyncData(current.copyWith(vibrationIntensity: value));
   }
 
   Future<void> setOnboardingCompleted(bool value) async {

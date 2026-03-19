@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vibration/vibration.dart';
+import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import '../config/theme.dart';
 import '../providers/providers.dart';
 import '../widgets/common_widgets.dart';
@@ -12,10 +14,12 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  final _emergencyNameController = TextEditingController();
   final _emergencyController = TextEditingController();
 
   @override
   void dispose() {
+    _emergencyNameController.dispose();
     _emergencyController.dispose();
     super.dispose();
   }
@@ -60,59 +64,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   data: (settings) => ListView(
                     padding: const EdgeInsets.all(20),
                     children: [
-                      // Profile section
-                      _buildAnimatedItem(
-                        0,
-                        GlassCard(
-                          margin: const EdgeInsets.only(bottom: 16),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 70,
-                                height: 70,
-                                decoration: BoxDecoration(
-                                  gradient: AppTheme.orangeGradient,
-                                  borderRadius: BorderRadius.circular(22),
-                                ),
-                                child: const Icon(
-                                  Icons.person_rounded,
-                                  color: Colors.white,
-                                  size: 38,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Usuario',
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.displaySmall,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Mi perfil de salud',
-                                      style: AppTheme.captionText.copyWith(
-                                        color: isDarkMode
-                                            ? null
-                                            : AppTheme.textMutedLight,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(
-                                Icons.chevron_right_rounded,
-                                color: AppTheme.textMuted,
-                                size: 28,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
                       // Accessibility
                       _buildAnimatedItem(1, _sectionTitle('Accesibilidad')),
 
@@ -262,6 +213,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                               .read(settingsProvider.notifier)
                                               .setVolume(v);
                                         },
+                                        onChangeEnd: (v) {
+                                          if (v > 0) {
+                                            FlutterRingtonePlayer().playNotification();
+                                          }
+                                        },
                                       ),
                                     ),
                                   ),
@@ -280,13 +236,78 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       // Vibration
                       _buildAnimatedItem(
                         6,
-                        _toggleTile(
-                          icon: Icons.vibration_rounded,
-                          label: 'Vibración',
-                          value: settings.vibration,
-                          onChanged: (v) {
-                            ref.read(settingsProvider.notifier).setVibration(v);
-                          },
+                        GlassCard(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.vibration_rounded, color: AppTheme.accentOrange, size: 26),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Text(
+                                      'Vibración',
+                                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 18),
+                                    ),
+                                  ),
+                                  Switch(
+                                    value: settings.vibration,
+                                    onChanged: (v) {
+                                      ref.read(settingsProvider.notifier).setVibration(v);
+                                      if (v) {
+                                        Vibration.vibrate(
+                                          duration: (settings.vibrationIntensity * 500).toInt().clamp(50, 500),
+                                          amplitude: (settings.vibrationIntensity * 255).toInt().clamp(1, 255),
+                                        );
+                                      }
+                                    },
+                                    activeTrackColor: AppTheme.accentOrange.withValues(alpha: 0.5),
+                                    thumbColor: WidgetStateProperty.resolveWith((states) {
+                                      if (states.contains(WidgetState.selected)) return AppTheme.accentOrange;
+                                      return AppTheme.textMuted;
+                                    }),
+                                    inactiveTrackColor: isDarkMode
+                                        ? AppTheme.cardLight
+                                        : AppTheme.borderLight,
+                                  ),
+                                ],
+                              ),
+                              if (settings.vibration) ...[
+                                const SizedBox(height: 14),
+                                Row(
+                                  children: [
+                                    const Text('Suave', style: TextStyle(color: AppTheme.textMuted, fontSize: 12)),
+                                    Expanded(
+                                      child: SliderTheme(
+                                        data: SliderThemeData(
+                                          activeTrackColor: AppTheme.accentOrange,
+                                          inactiveTrackColor: isDarkMode ? AppTheme.cardLight : AppTheme.borderLight,
+                                          thumbColor: AppTheme.accentOrange,
+                                          overlayColor: AppTheme.accentOrange.withValues(alpha: 0.2),
+                                          trackHeight: 6,
+                                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 14),
+                                        ),
+                                        child: Slider(
+                                          value: settings.vibrationIntensity,
+                                          onChanged: (v) {
+                                            ref.read(settingsProvider.notifier).setVibrationIntensity(v);
+                                          },
+                                          onChangeEnd: (v) {
+                                            Vibration.vibrate(
+                                              duration: (v * 500).toInt().clamp(50, 500),
+                                              amplitude: (v * 255).toInt().clamp(1, 255),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                                    const Text('Fuerte', style: TextStyle(color: AppTheme.textMuted, fontSize: 12)),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                       ),
 
@@ -343,8 +364,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                           ?.copyWith(fontSize: 18),
                                     ),
                                     Text(
-                                      settings.emergencyContact ??
-                                          'Sin configurar',
+                                      (settings.emergencyContact?.isNotEmpty == true)
+                                          ? settings.emergencyContact!.replaceAll('|', ' - ')
+                                          : 'Sin configurar',
                                       style: AppTheme.captionText.copyWith(
                                         color: isDarkMode
                                             ? null
@@ -387,7 +409,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _showEmergencyDialog(String? currentContact) {
-    _emergencyController.text = currentContact ?? '';
+    String name = '';
+    String phone = '';
+    if (currentContact != null && currentContact.contains('|')) {
+      final parts = currentContact.split('|');
+      if (parts.length >= 2) {
+        name = parts[0];
+        phone = parts[1];
+      }
+    } else if (currentContact != null) {
+      phone = currentContact;
+    }
+    _emergencyNameController.text = name;
+    _emergencyController.text = phone;
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -397,14 +432,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           'Contacto de Emergencia',
           style: Theme.of(context).textTheme.displaySmall,
         ),
-        content: TextField(
-          controller: _emergencyController,
-          style: Theme.of(context).textTheme.bodyLarge,
-          keyboardType: TextInputType.phone,
-          decoration: const InputDecoration(
-            hintText: 'Ej: +52 55 1234 5678',
-            prefixIcon: Icon(Icons.phone_rounded, color: AppTheme.accentOrange),
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _emergencyNameController,
+              style: Theme.of(context).textTheme.bodyLarge,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                hintText: 'Nombre o Parentesco (ej. Hijo)',
+                prefixIcon: Icon(Icons.person_rounded, color: AppTheme.accentOrange),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _emergencyController,
+              style: Theme.of(context).textTheme.bodyLarge,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                hintText: 'Número: +52 55 1234 5678',
+                prefixIcon: Icon(Icons.phone_rounded, color: AppTheme.accentOrange),
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -416,9 +466,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           TextButton(
             onPressed: () {
+              final nameVal = _emergencyNameController.text.trim();
+              final phoneVal = _emergencyController.text.trim();
+              String finalContact = '';
+              if (nameVal.isNotEmpty && phoneVal.isNotEmpty) {
+                finalContact = '$nameVal|$phoneVal';
+              } else if (phoneVal.isNotEmpty) {
+                finalContact = phoneVal;
+              } else if (nameVal.isNotEmpty) {
+                finalContact = nameVal;
+              }
               ref
                   .read(settingsProvider.notifier)
-                  .setEmergencyContact(_emergencyController.text.trim());
+                  .setEmergencyContact(finalContact);
               Navigator.pop(ctx);
             },
             child: Text(

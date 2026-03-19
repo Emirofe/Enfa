@@ -419,7 +419,7 @@ class _CalendarBase extends StatelessWidget {
 
           const SizedBox(height: 8),
 
-          if (headerExtra != null) headerExtra!,
+          ?headerExtra,
 
           // Nombres de días
           Row(

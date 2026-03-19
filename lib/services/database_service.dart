@@ -1,4 +1,5 @@
-import 'package:sqflite/sqflite.dart';
+import 'dart:io';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:path/path.dart';
 import '../models/event.dart';
 
@@ -12,6 +13,11 @@ class DatabaseService {
   }
 
   Future<Database> _initDB() async {
+    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+    }
+    
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, 'kuidia.db');
 
@@ -70,6 +76,13 @@ class DatabaseService {
     final db = await database;
     final maps = await db.query('events', orderBy: 'dateTime ASC');
     return maps.map((map) => AgendaEvent.fromMap(map)).toList();
+  }
+
+  Future<AgendaEvent?> getEventById(String id) async {
+    final db = await database;
+    final maps = await db.query('events', where: 'id = ?', whereArgs: [id]);
+    if (maps.isEmpty) return null;
+    return AgendaEvent.fromMap(maps.first);
   }
 
   Future<List<AgendaEvent>> getEventsByDate(DateTime date) async {

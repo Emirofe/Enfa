@@ -31,14 +31,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     ),
     _OnboardingSlide(
       icon: Icons.camera_alt_rounded,
-      gradientColors: [Color(0xFF2ECC71), Color(0xFF27AE60)],
+      gradientColors: [Color(0xFFFF6B35), Color(0xFFFF8F66)],
       title: 'Agrega tus medicamentos',
       description:
           'Solo toma una foto de tu receta médica y Kuidia lee los medicamentos automáticamente.\n\nTambién puedes agregarlos a mano si lo prefieres.',
     ),
     _OnboardingSlide(
       icon: Icons.notifications_active_rounded,
-      gradientColors: [Color(0xFFFFD700), Color(0xFFFFA500)],
+      gradientColors: [Color(0xFFFF6B35), Color(0xFFFF8F66)],
       title: 'Te recordamos a tiempo',
       description:
           'Recibirás una alerta cuando sea hora de tu medicamento.\n\nAsí no se te olvida ninguno. ¡Tu salud es lo primero!',
@@ -271,12 +271,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
             height: 100,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF5DADE2), Color(0xFF3498DB)],
+                colors: [Color(0xFFFF6B35), Color(0xFFFF8F66)],
               ),
               borderRadius: BorderRadius.circular(30),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF5DADE2).withValues(alpha: 0.4),
+                  color: const Color(0xFFFF6B35).withValues(alpha: 0.4),
                   blurRadius: 25,
                   offset: const Offset(0, 8),
                 ),

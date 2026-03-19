@@ -259,7 +259,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             return false;
                           }),
                           loading: () => false,
-                          error: (_, __) => false,
+                          error: (_, _) => false,
                         );
 
                         return GestureDetector(
@@ -436,20 +436,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 ref
                                     .read(eventsProvider.notifier)
                                     .deleteEvent(event.id);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content:
-                                        Text('${event.title} eliminado'),
-                                    action: SnackBarAction(
-                                      label: 'Deshacer',
-                                      onPressed: () {
-                                        ref
-                                            .read(eventsProvider.notifier)
-                                            .addEvent(event);
-                                      },
-                                    ),
-                                  ),
-                                );
                               },
                               child: GestureDetector(
                                 onTap: () {

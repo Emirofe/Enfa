@@ -207,4 +207,58 @@ class AppTheme {
       labelStyle: bodyMedium.copyWith(color: textMainLight),
     ),
   );
+
+  // ─── TEMAS DE ALTO CONTRASTE ───
+  static ThemeData get highContrastDarkTheme => darkTheme.copyWith(
+    scaffoldBackgroundColor: Colors.black,
+    colorScheme: const ColorScheme.dark(
+      primary: accentOrange,
+      secondary: confirmGreen,
+      surface: Colors.black,
+    ),
+    appBarTheme: darkTheme.appBarTheme.copyWith(
+      backgroundColor: Colors.black,
+    ),
+    inputDecorationTheme: darkTheme.inputDecorationTheme.copyWith(
+      fillColor: const Color(0xFF111111),
+      border: OutlineInputBorder(
+        borderRadius: inputRadius,
+        borderSide: const BorderSide(color: Colors.white, width: 2),
+      ),
+    ),
+    textTheme: GoogleFonts.outfitTextTheme(ThemeData.dark().textTheme).copyWith(
+      displayLarge: heading1.copyWith(color: Colors.white, fontWeight: FontWeight.w900),
+      displayMedium: heading2.copyWith(color: Colors.white, fontWeight: FontWeight.w900),
+      displaySmall: heading3.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+      bodyLarge: bodyLarge.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+      bodyMedium: bodyMedium.copyWith(color: Colors.white70, fontWeight: FontWeight.w600),
+    ),
+  );
+
+  static ThemeData get highContrastLightTheme => lightTheme.copyWith(
+    scaffoldBackgroundColor: Colors.white,
+    colorScheme: const ColorScheme.light(
+      primary: accentOrange,
+      secondary: confirmGreen,
+      surface: Colors.white,
+      onSurface: Colors.black,
+    ),
+    appBarTheme: lightTheme.appBarTheme.copyWith(
+      backgroundColor: Colors.white,
+    ),
+    inputDecorationTheme: lightTheme.inputDecorationTheme.copyWith(
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: inputRadius,
+        borderSide: const BorderSide(color: Colors.black, width: 2),
+      ),
+    ),
+    textTheme: GoogleFonts.outfitTextTheme(ThemeData.light().textTheme).copyWith(
+      displayLarge: heading1.copyWith(color: Colors.black, fontWeight: FontWeight.w900),
+      displayMedium: heading2.copyWith(color: Colors.black, fontWeight: FontWeight.w900),
+      displaySmall: heading3.copyWith(color: Colors.black, fontWeight: FontWeight.w800),
+      bodyLarge: bodyLarge.copyWith(color: Colors.black, fontWeight: FontWeight.bold),
+      bodyMedium: bodyMedium.copyWith(color: Colors.black87, fontWeight: FontWeight.w600),
+    ),
+  );
 }

@@ -28,12 +28,20 @@ class KuidiaApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settingsAsync = ref.watch(settingsProvider);
     final isDarkMode = settingsAsync.valueOrNull?.darkMode ?? false;
+    final isHighContrast = settingsAsync.valueOrNull?.highContrast ?? false;
     final fontScale = settingsAsync.valueOrNull?.fontSize ?? 1.0;
+
+    ThemeData appTheme;
+    if (isDarkMode) {
+      appTheme = isHighContrast ? AppTheme.highContrastDarkTheme : AppTheme.darkTheme;
+    } else {
+      appTheme = isHighContrast ? AppTheme.highContrastLightTheme : AppTheme.lightTheme;
+    }
 
     return MaterialApp(
       title: 'Kuidia',
       debugShowCheckedModeBanner: false,
-      theme: isDarkMode ? AppTheme.darkTheme : AppTheme.lightTheme,
+      theme: appTheme,
       home: const AppEntry(),
       builder: (context, child) {
         final mediaQuery = MediaQuery.of(context);
@@ -133,16 +141,16 @@ class _AppEntryState extends ConsumerState<AppEntry> {
   }
 }
 
-class MainNavigation extends StatefulWidget {
+class MainNavigation extends ConsumerStatefulWidget {
   final int initialIndex;
 
   const MainNavigation({super.key, this.initialIndex = 0});
 
   @override
-  State<MainNavigation> createState() => _MainNavigationState();
+  ConsumerState<MainNavigation> createState() => _MainNavigationState();
 }
 
-class _MainNavigationState extends State<MainNavigation>
+class _MainNavigationState extends ConsumerState<MainNavigation>
     with SingleTickerProviderStateMixin {
   int _currentIndex = 0;
   late AnimationController _navController;
@@ -168,9 +176,13 @@ class _MainNavigationState extends State<MainNavigation>
     ).animate(CurvedAnimation(parent: _navController, curve: Curves.easeOut));
 
     // Configurar callback de notificaciones
-    NotificationService.onNotificationTap = (eventId) {
+    NotificationService.onNotificationTap = (eventId) async {
       if (eventId != null && mounted) {
-        Navigator.pushNamed(context, '/alert');
+        final db = ref.read(databaseProvider);
+        final event = await db.getEventById(eventId);
+        if (event != null && mounted) {
+          Navigator.pushNamed(context, '/alert', arguments: event);
+        }
       }
     };
   }
@@ -231,8 +243,11 @@ class _MainNavigationState extends State<MainNavigation>
 
   Widget _buildBottomNav(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
+
     return Container(
-      height: 85,
+      height: 85 + bottomPadding,
+      padding: EdgeInsets.only(bottom: bottomPadding),
       decoration: BoxDecoration(
         color: isDarkMode ? AppTheme.primaryMid : AppTheme.cardWhite,
         border: Border(

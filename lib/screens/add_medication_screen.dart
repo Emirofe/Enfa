@@ -301,9 +301,12 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
   Future<void> _saveEvent() async {
     if (_nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Por favor, escribe un nombre'),
+        SnackBar(
+          content: const Text('Por favor, escribe un nombre'),
           backgroundColor: AppTheme.alertRed,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 90),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       );
       return;
@@ -545,11 +548,14 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
                   : (_isEditMode ? 'Actualizar' : 'Guardar'),
               icon: Icons.save_rounded,
               onPressed: _saving ? null : () => _saveEvent(),
-              gradientColors: [
-                AppTheme.confirmGreen,
-                AppTheme.confirmGreenDark,
+              gradientColors: AppTheme.orangeGradient.colors,
+              shadow: [
+                BoxShadow(
+                  color: AppTheme.accentOrange.withValues(alpha: 0.4),
+                  blurRadius: 15,
+                  offset: const Offset(0, 4),
+                ),
               ],
-              shadow: AppTheme.glowGreen,
               height: 70,
             ),
           ),
@@ -1152,9 +1158,15 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
               width: 120,
               height: 120,
               decoration: BoxDecoration(
-                gradient: AppTheme.greenGradient,
+                gradient: AppTheme.orangeGradient,
                 borderRadius: BorderRadius.circular(35),
-                boxShadow: AppTheme.glowGreen,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.accentOrange.withValues(alpha: 0.4),
+                    blurRadius: 15,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: const Icon(
                 Icons.check_rounded,

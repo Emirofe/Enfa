@@ -162,31 +162,29 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
           builder: (context, child) {
             return Transform.scale(scale: _pulse.value, child: child);
           },
-          child: Container(
-            width: 100,
-            height: 100,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
+            child: Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                gradient: AppTheme.orangeGradient,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.accentOrange.withValues(alpha: 0.5),
+                    blurRadius: 25,
+                    spreadRadius: 4,
+                  ),
+                ],
               ),
-              borderRadius: BorderRadius.circular(30),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.alertYellow.withValues(alpha: 0.5),
-                  blurRadius: 30,
-                  spreadRadius: 5,
-                ),
-              ],
+              child: const Icon(
+                Icons.notifications_active_rounded,
+                color: Colors.white,
+                size: 45,
+              ),
             ),
-            child: const Icon(
-              Icons.notifications_active_rounded,
-              color: Colors.white,
-              size: 55,
-            ),
-          ),
         ),
 
-        const SizedBox(height: 30),
+        const SizedBox(height: 20),
 
         AnimatedBuilder(
           animation: _slideController,
@@ -204,10 +202,10 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
               Text(
                 '¡Recordatorio!',
                 style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                  fontSize: 34,
+                  fontSize: 28,
                   color: isDarkMode
-                      ? AppTheme.alertYellow
-                      : const Color(0xFFE69A00),
+                      ? AppTheme.accentOrange
+                      : AppTheme.accentOrange,
                 ),
               ),
               const SizedBox(height: 10),
@@ -222,7 +220,7 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
           ),
         ),
 
-        const SizedBox(height: 40),
+        const SizedBox(height: 20),
 
         AnimatedBuilder(
           animation: _slideController,
@@ -242,10 +240,10 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
               children: [
                 if (medImage != null && medImage.isNotEmpty)
                   Container(
-                    width: 120,
-                    height: 120,
+                    width: 100,
+                    height: 100,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(20),
                       image: DecorationImage(
                         image: FileImage(File(medImage)),
                         fit: BoxFit.cover,
@@ -254,35 +252,35 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
                   )
                 else
                   Container(
-                    width: 80,
-                    height: 80,
+                    width: 70,
+                    height: 70,
                     decoration: BoxDecoration(
                       color: typeColor.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: Icon(
                       typeIcon,
                       color: typeColor,
-                      size: 45,
+                      size: 38,
                     ),
                   ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
                 Text(
                   medName,
                   style: Theme.of(
                     context,
-                  ).textTheme.displayMedium?.copyWith(fontSize: 26),
+                  ).textTheme.displayMedium?.copyWith(fontSize: 22),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
                   medDose,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: isDarkMode ? AppTheme.textLight : AppTheme.textMuted,
-                    fontSize: 22,
+                    fontSize: 18,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -297,7 +295,7 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: AppTheme.accentOrange,
                       fontWeight: FontWeight.w600,
-                      fontSize: 20,
+                      fontSize: 18,
                     ),
                   ),
                 ),
@@ -306,7 +304,7 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
           ),
         ),
 
-        const Spacer(),
+        const SizedBox(height: 20),
 
         // Botones de acción
         Padding(
@@ -315,13 +313,19 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
             label: confirmLabel,
             icon: Icons.check_circle_rounded,
             onPressed: () => _markAsCompleted(),
-            gradientColors: [AppTheme.confirmGreen, AppTheme.confirmGreenDark],
-            shadow: AppTheme.glowGreen,
-            height: 70,
+            gradientColors: AppTheme.orangeGradient.colors,
+            shadow: [
+              BoxShadow(
+                color: AppTheme.accentOrange.withValues(alpha: 0.4),
+                blurRadius: 15,
+                offset: const Offset(0, 4),
+              ),
+            ],
+            height: 60,
           ),
         ),
 
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
 
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 30),
@@ -333,16 +337,16 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
                 : const [Color(0xFF94A3B8), Color(0xFF64748B)],
             shadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
+                color: Colors.black.withValues(alpha: 0.15),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
             ],
-            height: 64,
+            height: 54,
           ),
         ),
 
-        const SizedBox(height: 40),
+        const SizedBox(height: 20),
       ],
     );
   }
