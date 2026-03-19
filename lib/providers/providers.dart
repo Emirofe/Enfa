@@ -94,10 +94,27 @@ final dayEventsProvider = Provider<List<AgendaEvent>>((ref) {
   return eventsAsync.when(
     data: (events) {
       return events.where((e) {
-        return e.dateTime.year == selectedDate.year &&
+        // Coincide con el dateTime exacto
+        final matchesExact = e.dateTime.year == selectedDate.year &&
             e.dateTime.month == selectedDate.month &&
             e.dateTime.day == selectedDate.day;
-      }).toList()..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+
+        // O cae dentro del rango startDate..endDate
+        bool matchesRange = false;
+        if (e.startDate != null && e.endDate != null) {
+          final dayStart = DateTime(
+              selectedDate.year, selectedDate.month, selectedDate.day);
+          final rangeStart = DateTime(
+              e.startDate!.year, e.startDate!.month, e.startDate!.day);
+          final rangeEnd = DateTime(
+              e.endDate!.year, e.endDate!.month, e.endDate!.day);
+          matchesRange = !dayStart.isBefore(rangeStart) &&
+              !dayStart.isAfter(rangeEnd);
+        }
+
+        return matchesExact || matchesRange;
+      }).toList()
+        ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
     },
     loading: () => [],
     error: (_, __) => [],
@@ -117,6 +134,7 @@ class AppSettings {
   final bool darkMode;
   final String? emergencyContact;
   final bool onboardingCompleted;
+  final bool homeGuideShown;
 
   const AppSettings({
     this.fontSize = 1.0,
@@ -126,6 +144,7 @@ class AppSettings {
     this.darkMode = false,
     this.emergencyContact,
     this.onboardingCompleted = false,
+    this.homeGuideShown = false,
   });
 
   AppSettings copyWith({
@@ -136,6 +155,7 @@ class AppSettings {
     bool? darkMode,
     String? emergencyContact,
     bool? onboardingCompleted,
+    bool? homeGuideShown,
   }) {
     return AppSettings(
       fontSize: fontSize ?? this.fontSize,
@@ -145,6 +165,7 @@ class AppSettings {
       darkMode: darkMode ?? this.darkMode,
       emergencyContact: emergencyContact ?? this.emergencyContact,
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+      homeGuideShown: homeGuideShown ?? this.homeGuideShown,
     );
   }
 }
@@ -163,6 +184,7 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
       darkMode: settings['darkMode'] == 'true',
       emergencyContact: settings['emergencyContact'],
       onboardingCompleted: settings['onboardingCompleted'] == 'true',
+      homeGuideShown: settings['homeGuideShown'] == 'true',
     );
   }
 
@@ -211,5 +233,11 @@ class SettingsNotifier extends AsyncNotifier<AppSettings> {
     await _save('onboardingCompleted', value.toString());
     final current = state.value ?? const AppSettings();
     state = AsyncData(current.copyWith(onboardingCompleted: value));
+  }
+
+  Future<void> setHomeGuideShown(bool value) async {
+    await _save('homeGuideShown', value.toString());
+    final current = state.value ?? const AppSettings();
+    state = AsyncData(current.copyWith(homeGuideShown: value));
   }
 }

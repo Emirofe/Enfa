@@ -6,6 +6,8 @@ import '../models/event.dart';
 import '../providers/providers.dart';
 import '../widgets/common_widgets.dart';
 
+import '../widgets/month_calendar_widget.dart';
+
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -18,6 +20,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   late AnimationController _headerController;
   late Animation<double> _headerSlide;
   late Animation<double> _headerFade;
+  bool _showGuide = false;
+  int _guideStep = 0;
 
   @override
   void initState() {
@@ -36,6 +40,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         curve: const Interval(0.2, 1.0, curve: Curves.easeIn),
       ),
     );
+
+    // Verificar si despr se debe mostrar la guía
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final settings = ref.read(settingsProvider).valueOrNull;
+      if (settings != null &&
+          settings.onboardingCompleted &&
+          !settings.homeGuideShown) {
+        setState(() => _showGuide = true);
+        ref.read(settingsProvider.notifier).setHomeGuideShown(true);
+      }
+    });
   }
 
   @override
@@ -44,17 +59,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     super.dispose();
   }
 
+  // Todos los tipos usan naranja
   Color _colorForType(EventType type) {
-    switch (type) {
-      case EventType.medication:
-        return AppTheme.accentOrange;
-      case EventType.appointment:
-        return const Color(0xFF5DADE2);
-      case EventType.activity:
-        return AppTheme.confirmGreen;
-      case EventType.other:
-        return AppTheme.textMuted;
-    }
+    return AppTheme.accentOrange;
   }
 
   IconData _iconForType(EventType type) {
@@ -70,6 +77,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
   }
 
+  String _subtitleForEvent(AgendaEvent event) {
+    switch (event.type) {
+      case EventType.medication:
+        return [
+          if (event.dose != null) event.dose!,
+          if (event.frequency != null) event.frequency!,
+        ].join(' · ');
+      case EventType.appointment:
+        return event.location ?? event.description ?? 'Cita médica';
+      case EventType.activity:
+        return event.description ?? 'Actividad';
+      case EventType.other:
+        return event.description ?? '';
+    }
+  }
+
+  // ──── Calendario completo ────
+  Future<void> _openFullCalendar() async {
+    final selectedDate = ref.read(selectedDateProvider);
+    final picked = await MonthCalendarPicker.show(
+      context,
+      initialDate: selectedDate,
+    );
+    if (picked != null) {
+      ref.read(selectedDateProvider.notifier).state = picked;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final selectedDate = ref.watch(selectedDateProvider);
@@ -81,337 +116,527 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Container(
-        decoration: isDarkMode
-            ? const BoxDecoration(gradient: AppTheme.primaryGradient)
-            : BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor),
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              // Header animado
-              AnimatedBuilder(
-                animation: _headerController,
-                builder: (context, child) {
-                  return Opacity(
-                    opacity: _headerFade.value,
-                    child: Transform.translate(
-                      offset: Offset(0, _headerSlide.value),
-                      child: child,
-                    ),
-                  );
-                },
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 50,
-                        height: 50,
-                        decoration: BoxDecoration(
-                          gradient: AppTheme.orangeGradient,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppTheme.accentOrange.withValues(
-                                alpha: 0.4,
-                              ),
-                              blurRadius: 15,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+      body: Stack(
+        children: [
+          Container(
+            decoration: isDarkMode
+                ? const BoxDecoration(gradient: AppTheme.primaryGradient)
+                : BoxDecoration(
+                    color: Theme.of(context).scaffoldBackgroundColor),
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  // Header animado
+                  AnimatedBuilder(
+                    animation: _headerController,
+                    builder: (context, child) {
+                      return Opacity(
+                        opacity: _headerFade.value,
+                        child: Transform.translate(
+                          offset: Offset(0, _headerSlide.value),
+                          child: child,
                         ),
-                        child: const Icon(
-                          Icons.calendar_month_rounded,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Kuidia',
-                              style: Theme.of(context).textTheme.displayMedium?.copyWith(fontSize: 28),
-                            ),
-                            Text(
-                              DateFormat('EEEE d MMMM', 'es').format(now),
-                              style: AppTheme.captionText.copyWith(
-                                color: isDarkMode
-                                    ? AppTheme.textMuted
-                                    : AppTheme.textMutedLight,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Botón de ayuda
-                      GestureDetector(
-                        onTap: () => _showHelpSheet(context, isDarkMode),
-                        child: Container(
-                          width: 46,
-                          height: 46,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.surface,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              Icons.help_outline_rounded,
-                              color: isDarkMode
-                                  ? AppTheme.textLight
-                                  : AppTheme.textMutedLight,
-                              size: 26,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              // Selector de días
-              SizedBox(
-                height: 110,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  itemCount: 7,
-                  itemBuilder: (context, index) {
-                    final day = DateTime(
-                      now.year,
-                      now.month,
-                      now.day - now.weekday + 1 + index,
-                    );
-                    final isSelected =
-                        day.year == selectedDate.year &&
-                        day.month == selectedDate.month &&
-                        day.day == selectedDate.day;
-
-                    // Verificar si tiene eventos
-                    final hasEvents = eventsAsync.when(
-                      data: (events) => events.any(
-                        (e) =>
-                            e.dateTime.year == day.year &&
-                            e.dateTime.month == day.month &&
-                            e.dateTime.day == day.day,
-                      ),
-                      loading: () => false,
-                      error: (_, __) => false,
-                    );
-
-                    return GestureDetector(
-                      onTap: () =>
-                          ref.read(selectedDateProvider.notifier).state = day,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
-                        width: 60,
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        decoration: BoxDecoration(
-                          gradient: isSelected ? AppTheme.orangeGradient : null,
-                          color: isSelected
-                              ? null
-                              : Theme.of(context).colorScheme.surface,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: isSelected
-                              ? [
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
+                      child: Row(
+                        children: [
+                          // Calendario ícono — toca para ver mes completo
+                          GestureDetector(
+                            onTap: _openFullCalendar,
+                            child: Container(
+                              width: 50,
+                              height: 50,
+                              decoration: BoxDecoration(
+                                gradient: AppTheme.orangeGradient,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
                                   BoxShadow(
                                     color: AppTheme.accentOrange.withValues(
                                       alpha: 0.4,
                                     ),
-                                    blurRadius: 14,
+                                    blurRadius: 15,
                                     offset: const Offset(0, 4),
                                   ),
-                                ]
-                              : null,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              DateFormat('EEE', 'es').format(day).toUpperCase(),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: isSelected
-                                    ? Colors.white.withValues(alpha: 0.85)
-                                    : (isDarkMode
-                                          ? AppTheme.textMuted
-                                          : AppTheme.textMutedLight),
+                                ],
                               ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              '${day.day}',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w600,
-                                color: isSelected
-                                    ? Colors.white
-                                    : Theme.of(
-                                            context,
-                                          ).textTheme.bodyLarge?.color ??
-                                          AppTheme.textWhite,
+                              child: const Icon(
+                                Icons.calendar_month_rounded,
+                                color: Colors.white,
+                                size: 28,
                               ),
-                            ),
-                            const SizedBox(height: 6),
-                            if (hasEvents)
-                              Container(
-                                width: 7,
-                                height: 7,
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? Colors.white
-                                      : AppTheme.accentOrange,
-                                  shape: BoxShape.circle,
-                                ),
-                              )
-                            else
-                              const SizedBox(height: 7),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              // Título del día
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 22,
-                  vertical: 10,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      DateFormat('EEEE d', 'es').format(selectedDate),
-                      style: Theme.of(context).textTheme.displayMedium,
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.accentOrange.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        '${dayEvents.length} evento${dayEvents.length == 1 ? '' : 's'}',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.accentOrange,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Lista de eventos
-              Expanded(
-                child: eventsAsync.when(
-                  loading: () => const Center(
-                    child: CircularProgressIndicator(
-                      color: AppTheme.accentOrange,
-                    ),
-                  ),
-                  error: (e, _) => Center(child: Text('Error: $e')),
-                  data: (_) {
-                    if (dayEvents.isEmpty) {
-                      return _emptyState();
-                    }
-                    return ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 120),
-                      itemCount: dayEvents.length,
-                      itemBuilder: (context, index) {
-                        final event = dayEvents[index];
-                        final color = _colorForType(event.type);
-                        final icon = _iconForType(event.type);
-
-                        return Dismissible(
-                          key: Key(event.id),
-                          direction: DismissDirection.endToStart,
-                          background: Container(
-                            alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.only(right: 20),
-                            margin: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppTheme.alertRed.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: const Icon(
-                              Icons.delete_rounded,
-                              color: AppTheme.alertRed,
-                              size: 28,
                             ),
                           ),
-                          onDismissed: (_) {
-                            ref
-                                .read(eventsProvider.notifier)
-                                .deleteEvent(event.id);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('${event.title} eliminado'),
-                                action: SnackBarAction(
-                                  label: 'Deshacer',
-                                  onPressed: () {
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: _openFullCalendar,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Kuidia',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .displayMedium
+                                        ?.copyWith(fontSize: 28),
+                                  ),
+                                  Text(
+                                    DateFormat('EEEE d MMMM', 'es').format(now),
+                                    style: AppTheme.captionText.copyWith(
+                                      color: isDarkMode
+                                          ? AppTheme.textMuted
+                                          : AppTheme.textMutedLight,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          // Botón de ayuda
+                          GestureDetector(
+                            onTap: () =>
+                                _showHelpSheet(context, isDarkMode),
+                            child: Container(
+                              width: 46,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).colorScheme.surface,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Center(
+                                child: Icon(
+                                  Icons.help_outline_rounded,
+                                  color: isDarkMode
+                                      ? AppTheme.textLight
+                                      : AppTheme.textMutedLight,
+                                  size: 26,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  // Selector de días
+                  SizedBox(
+                    height: 110,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      itemCount: 7,
+                      itemBuilder: (context, index) {
+                        final day = DateTime(
+                          now.year,
+                          now.month,
+                          now.day - now.weekday + 1 + index,
+                        );
+                        final isSelected = day.year == selectedDate.year &&
+                            day.month == selectedDate.month &&
+                            day.day == selectedDate.day;
+
+                        final hasEvents = eventsAsync.when(
+                          data: (events) => events.any((e) {
+                            final matchesExact =
+                                e.dateTime.year == day.year &&
+                                    e.dateTime.month == day.month &&
+                                    e.dateTime.day == day.day;
+                            if (matchesExact) return true;
+                            if (e.startDate != null && e.endDate != null) {
+                              final d = DateTime(day.year, day.month, day.day);
+                              final s = DateTime(e.startDate!.year,
+                                  e.startDate!.month, e.startDate!.day);
+                              final en = DateTime(e.endDate!.year,
+                                  e.endDate!.month, e.endDate!.day);
+                              return !d.isBefore(s) && !d.isAfter(en);
+                            }
+                            return false;
+                          }),
+                          loading: () => false,
+                          error: (_, __) => false,
+                        );
+
+                        return GestureDetector(
+                          onTap: () => ref
+                              .read(selectedDateProvider.notifier)
+                              .state = day,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            width: 60,
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            padding:
+                                const EdgeInsets.symmetric(vertical: 12),
+                            decoration: BoxDecoration(
+                              gradient: isSelected
+                                  ? AppTheme.orangeGradient
+                                  : null,
+                              color: isSelected
+                                  ? null
+                                  : Theme.of(context).colorScheme.surface,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: isSelected
+                                  ? [
+                                      BoxShadow(
+                                        color:
+                                            AppTheme.accentOrange.withValues(
+                                          alpha: 0.4,
+                                        ),
+                                        blurRadius: 14,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  DateFormat('EEE', 'es')
+                                      .format(day)
+                                      .toUpperCase(),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: isSelected
+                                        ? Colors.white.withValues(alpha: 0.85)
+                                        : (isDarkMode
+                                            ? AppTheme.textMuted
+                                            : AppTheme.textMutedLight),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  '${day.day}',
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w600,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : Theme.of(context)
+                                                .textTheme
+                                                .bodyLarge
+                                                ?.color ??
+                                            AppTheme.textWhite,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                if (hasEvents)
+                                  Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? Colors.white
+                                          : AppTheme.accentOrange,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  )
+                                else
+                                  const SizedBox(height: 7),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  // Título del día
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          DateFormat('EEEE d', 'es').format(selectedDate),
+                          style:
+                              Theme.of(context).textTheme.displayMedium,
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.accentOrange.withValues(
+                              alpha: 0.15,
+                            ),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            '${dayEvents.length} evento${dayEvents.length == 1 ? '' : 's'}',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  color: AppTheme.accentOrange,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Lista de eventos
+                  Expanded(
+                    child: eventsAsync.when(
+                      loading: () => const Center(
+                        child: CircularProgressIndicator(
+                          color: AppTheme.accentOrange,
+                        ),
+                      ),
+                      error: (e, _) => Center(child: Text('Error: $e')),
+                      data: (_) {
+                        if (dayEvents.isEmpty) {
+                          return _emptyState();
+                        }
+                        return ListView.builder(
+                          padding: const EdgeInsets.only(bottom: 120),
+                          itemCount: dayEvents.length,
+                          itemBuilder: (context, index) {
+                            final event = dayEvents[index];
+                            final color = _colorForType(event.type);
+                            final icon = _iconForType(event.type);
+
+                            return Dismissible(
+                              key: Key(event.id),
+                              direction: DismissDirection.endToStart,
+                              background: Container(
+                                alignment: Alignment.centerRight,
+                                padding: const EdgeInsets.only(right: 20),
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.alertRed.withValues(
+                                    alpha: 0.2,
+                                  ),
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: const Icon(
+                                  Icons.delete_rounded,
+                                  color: AppTheme.alertRed,
+                                  size: 28,
+                                ),
+                              ),
+                              onDismissed: (_) {
+                                ref
+                                    .read(eventsProvider.notifier)
+                                    .deleteEvent(event.id);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content:
+                                        Text('${event.title} eliminado'),
+                                    action: SnackBarAction(
+                                      label: 'Deshacer',
+                                      onPressed: () {
+                                        ref
+                                            .read(eventsProvider.notifier)
+                                            .addEvent(event);
+                                      },
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: GestureDetector(
+                                onTap: () {
+                                  Navigator.pushNamed(
+                                    context,
+                                    '/add',
+                                    arguments: event,
+                                  );
+                                },
+                                child: EventTile(
+                                  title: event.title,
+                                  subtitle: _subtitleForEvent(event),
+                                  time: DateFormat('h:mm a')
+                                      .format(event.dateTime),
+                                  icon: icon,
+                                  color: color,
+                                  isCompleted: event.isCompleted,
+                                  onComplete: () {
                                     ref
                                         .read(eventsProvider.notifier)
-                                        .addEvent(event);
+                                        .markCompleted(
+                                          event.id,
+                                          !event.isCompleted,
+                                        );
                                   },
                                 ),
                               ),
                             );
                           },
-                          child: GestureDetector(
-                            onTap: () {
-                              Navigator.pushNamed(
-                                context,
-                                '/add',
-                                arguments: event,
-                              );
-                            },
-                            child: EventTile(
-                              title: event.title,
-                              subtitle: [
-                                if (event.dose != null) event.dose!,
-                                if (event.frequency != null) event.frequency!,
-                              ].join(' · '),
-                              time: DateFormat('h:mm a').format(event.dateTime),
-                              icon: icon,
-                              color: color,
-                              isCompleted: event.isCompleted,
-                              onComplete: () {
-                                ref
-                                    .read(eventsProvider.notifier)
-                                    .markCompleted(
-                                      event.id,
-                                      !event.isCompleted,
-                                    );
-                              },
-                            ),
-                          ),
                         );
                       },
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
+          ),
+
+          // ──── Guía de bienvenida overlay ────
+          if (_showGuide) _buildGuideOverlay(isDarkMode),
+        ],
+      ),
+    );
+  }
+
+  // ──── Guía de bienvenida interactiva ────
+  Widget _buildGuideOverlay(bool isDarkMode) {
+    final steps = [
+      {
+        'icon': Icons.add_rounded,
+        'title': 'Botón +',
+        'desc':
+            'Toca el botón naranja de abajo para agregar medicamentos, citas o actividades de forma manual.',
+      },
+      {
+        'icon': Icons.calendar_month_rounded,
+        'title': 'Calendario',
+        'desc':
+            'Toca el ícono del calendario o el nombre "Kuidia" arriba para ver todos los días del mes y elegir uno.',
+      },
+      {
+        'icon': Icons.help_outline_rounded,
+        'title': 'Ayuda (?)',
+        'desc':
+            'Si tienes dudas, toca el signo de interrogación arriba a la derecha para ver la guía completa.',
+      },
+    ];
+
+    final step = steps[_guideStep];
+    final isLast = _guideStep == steps.length - 1;
+
+    return GestureDetector(
+      onTap: () {
+        if (isLast) {
+          setState(() => _showGuide = false);
+        } else {
+          setState(() => _guideStep++);
+        }
+      },
+      child: Container(
+        color: Colors.black.withValues(alpha: 0.75),
+        width: double.infinity,
+        height: double.infinity,
+        child: Center(
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey(_guideStep),
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeOut,
+            builder: (context, value, child) {
+              return Opacity(
+                opacity: value,
+                child: Transform.scale(
+                  scale: 0.9 + (0.1 * value),
+                  child: child,
+                ),
+              );
+            },
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 32),
+              padding: const EdgeInsets.all(30),
+              decoration: BoxDecoration(
+                color: isDarkMode ? AppTheme.cardDark : Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.accentOrange.withValues(alpha: 0.3),
+                    blurRadius: 30,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Paso indicador
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(steps.length, (i) {
+                      return Container(
+                        width: i == _guideStep ? 24 : 8,
+                        height: 8,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        decoration: BoxDecoration(
+                          color: i == _guideStep
+                              ? AppTheme.accentOrange
+                              : AppTheme.accentOrange.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: 24),
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: AppTheme.accentOrange.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Icon(
+                      step['icon'] as IconData,
+                      color: AppTheme.accentOrange,
+                      size: 42,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    step['title'] as String,
+                    style: Theme.of(context)
+                        .textTheme
+                        .displayMedium
+                        ?.copyWith(fontSize: 24),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    step['desc'] as String,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontSize: 16,
+                      height: 1.5,
+                      color: isDarkMode
+                          ? AppTheme.textMuted
+                          : AppTheme.textMutedLight,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Container(
+                    width: double.infinity,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      gradient: AppTheme.orangeGradient,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      isLast ? '¡Entendido!' : 'Siguiente',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -467,12 +692,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
           decoration: BoxDecoration(
             color: isDarkMode ? AppTheme.cardDark : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Handle bar
               Container(
                 width: 40,
                 height: 5,
@@ -485,22 +710,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               Text(
                 '¿Cómo usar Kuidia?',
                 style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                      fontSize: 22,
-                    ),
+                  fontSize: 22,
+                ),
               ),
               const SizedBox(height: 20),
               _helpItem(
                 context,
+                Icons.add_circle_rounded,
+                AppTheme.accentOrange,
+                'Botón  +  (abajo)',
+                'Toca el botón naranja para agregar medicamentos, citas o actividades manualmente.',
+                isDarkMode,
+              ),
+              _helpItem(
+                context,
                 Icons.calendar_month_rounded,
                 AppTheme.accentOrange,
-                'Inicio',
-                'Aquí ves tus medicamentos del día.\nToca uno para cambiarlo.',
+                'Calendario (arriba)',
+                'Toca el ícono del calendario o "Kuidia" para ver todos los días del mes.',
                 isDarkMode,
               ),
               _helpItem(
                 context,
                 Icons.camera_alt_rounded,
-                AppTheme.confirmGreen,
+                AppTheme.accentOrange,
                 'Escanear Receta',
                 'Toma una foto de tu receta y los medicamentos se agregan solos.',
                 isDarkMode,
@@ -508,7 +741,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               _helpItem(
                 context,
                 Icons.settings_rounded,
-                const Color(0xFF5DADE2),
+                AppTheme.accentOrange,
                 'Ajustes',
                 'Cambia el tamaño del texto, el modo oscuro y más.',
                 isDarkMode,
@@ -516,17 +749,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               _helpItem(
                 context,
                 Icons.edit_rounded,
-                const Color(0xFFE67E22),
+                AppTheme.accentOrange,
                 'Editar',
-                'Toca cualquier medicamento de la lista para cambiarlo.',
+                'Toca cualquier evento de la lista para cambiarlo.',
                 isDarkMode,
               ),
               _helpItem(
                 context,
                 Icons.swipe_left_rounded,
-                AppTheme.alertRed,
+                AppTheme.accentOrange,
                 'Eliminar',
-                'Desliza un medicamento hacia la izquierda para borrarlo.',
+                'Desliza un evento hacia la izquierda para borrarlo.',
                 isDarkMode,
               ),
             ],
@@ -566,19 +799,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 Text(
                   title,
                   style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        fontSize: 16,
-                      ),
+                    fontSize: 16,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   description,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: isDarkMode
-                            ? AppTheme.textMuted
-                            : AppTheme.textMutedLight,
-                        fontSize: 14,
-                        height: 1.4,
-                      ),
+                    color: isDarkMode
+                        ? AppTheme.textMuted
+                        : AppTheme.textMutedLight,
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
                 ),
               ],
             ),

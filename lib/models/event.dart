@@ -12,6 +12,9 @@ class AgendaEvent {
   final String? dose;
   final String? frequency;
   final String? imagePath;
+  final String? location;
+  final DateTime? startDate;
+  final DateTime? endDate;
   final bool isCompleted;
 
   AgendaEvent({
@@ -23,6 +26,9 @@ class AgendaEvent {
     this.dose,
     this.frequency,
     this.imagePath,
+    this.location,
+    this.startDate,
+    this.endDate,
     this.isCompleted = false,
   });
 
@@ -35,6 +41,9 @@ class AgendaEvent {
     String? dose,
     String? frequency,
     String? imagePath,
+    String? location,
+    DateTime? startDate,
+    DateTime? endDate,
     bool? isCompleted,
   }) {
     return AgendaEvent(
@@ -46,6 +55,9 @@ class AgendaEvent {
       dose: dose ?? this.dose,
       frequency: frequency ?? this.frequency,
       imagePath: imagePath ?? this.imagePath,
+      location: location ?? this.location,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
       isCompleted: isCompleted ?? this.isCompleted,
     );
   }
@@ -61,6 +73,9 @@ class AgendaEvent {
       'dose': dose,
       'frequency': frequency,
       'imagePath': imagePath,
+      'location': location,
+      'startDate': startDate?.toIso8601String(),
+      'endDate': endDate?.toIso8601String(),
       'isCompleted': isCompleted ? 1 : 0,
     };
   }
@@ -76,6 +91,13 @@ class AgendaEvent {
       dose: map['dose'] as String?,
       frequency: map['frequency'] as String?,
       imagePath: map['imagePath'] as String?,
+      location: map['location'] as String?,
+      startDate: map['startDate'] != null
+          ? DateTime.parse(map['startDate'] as String)
+          : null,
+      endDate: map['endDate'] != null
+          ? DateTime.parse(map['endDate'] as String)
+          : null,
       isCompleted: (map['isCompleted'] as int) == 1,
     );
   }

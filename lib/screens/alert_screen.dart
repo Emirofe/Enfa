@@ -82,9 +82,10 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
   @override
   Widget build(BuildContext context) {
     final event = widget.event;
-    final medName = event?.title ?? 'Metformina 500mg';
-    final medDose = event?.dose ?? '1 tableta';
+    final medName = event?.title ?? 'Evento';
+    final medDose = event?.dose ?? event?.location ?? event?.description ?? '';
     final medImage = event?.imagePath;
+    final eventType = event?.type ?? EventType.medication;
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -97,8 +98,8 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
             : BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor),
         child: SafeArea(
           child: _confirmed
-              ? _buildConfirmedView(isDarkMode)
-              : _buildAlertView(medName, medDose, medImage, isDarkMode),
+              ? _buildConfirmedView(isDarkMode, eventType)
+              : _buildAlertView(medName, medDose, medImage, isDarkMode, eventType),
         ),
       ),
     );
@@ -109,7 +110,33 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
     String medDose,
     String? medImage,
     bool isDarkMode,
+    EventType eventType,
   ) {
+    // Textos según tipo
+    final reminderTitle = switch (eventType) {
+      EventType.medication => 'Hora de tu medicamento',
+      EventType.appointment => 'Tienes una cita médica',
+      EventType.activity => 'Hora de tu actividad',
+      EventType.other => 'Recordatorio',
+    };
+    final confirmLabel = switch (eventType) {
+      EventType.medication => 'Ya lo tomé',
+      EventType.appointment => 'Listo',
+      EventType.activity => 'Listo',
+      EventType.other => 'Listo',
+    };
+    final typeIcon = switch (eventType) {
+      EventType.medication => Icons.medication_rounded,
+      EventType.appointment => Icons.local_hospital_rounded,
+      EventType.activity => Icons.directions_walk_rounded,
+      EventType.other => Icons.event_rounded,
+    };
+    final typeColor = switch (eventType) {
+      EventType.medication => AppTheme.accentOrange,
+      EventType.appointment => const Color(0xFF5DADE2),
+      EventType.activity => AppTheme.confirmGreen,
+      EventType.other => AppTheme.textMuted,
+    };
     return Column(
       children: [
         Align(
@@ -185,7 +212,7 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
               ),
               const SizedBox(height: 10),
               Text(
-                'Hora de tu medicamento',
+                reminderTitle,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   fontSize: 20,
                   color: AppTheme.textMuted,
@@ -230,12 +257,12 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
                     width: 80,
                     height: 80,
                     decoration: BoxDecoration(
-                      color: AppTheme.accentOrange.withValues(alpha: 0.15),
+                      color: typeColor.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(24),
                     ),
-                    child: const Icon(
-                      Icons.medication_rounded,
-                      color: AppTheme.accentOrange,
+                    child: Icon(
+                      typeIcon,
+                      color: typeColor,
                       size: 45,
                     ),
                   ),
@@ -285,7 +312,7 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 30),
           child: LargeButton(
-            label: 'Ya lo tomé',
+            label: confirmLabel,
             icon: Icons.check_circle_rounded,
             onPressed: () => _markAsCompleted(),
             gradientColors: [AppTheme.confirmGreen, AppTheme.confirmGreenDark],
@@ -320,7 +347,13 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
     );
   }
 
-  Widget _buildConfirmedView(bool isDarkMode) {
+  Widget _buildConfirmedView(bool isDarkMode, EventType eventType) {
+    final confirmedLabel = switch (eventType) {
+      EventType.medication => 'Medicamento registrado',
+      EventType.appointment => 'Cita confirmada',
+      EventType.activity => 'Actividad completada',
+      EventType.other => 'Evento completado',
+    };
     return Center(
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0.0, end: 1.0),
@@ -361,7 +394,7 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
             ),
             const SizedBox(height: 12),
             Text(
-              'Medicamento registrado',
+              confirmedLabel,
               style: Theme.of(
                 context,
               ).textTheme.bodyLarge?.copyWith(fontSize: 22),

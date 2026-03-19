@@ -17,7 +17,7 @@ class DatabaseService {
 
     return await openDatabase(
       path,
-      version: 1,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE events(
@@ -29,6 +29,9 @@ class DatabaseService {
             dose TEXT,
             frequency TEXT,
             imagePath TEXT,
+            location TEXT,
+            startDate TEXT,
+            endDate TEXT,
             isCompleted INTEGER NOT NULL DEFAULT 0
           )
         ''');
@@ -39,6 +42,15 @@ class DatabaseService {
             value TEXT NOT NULL
           )
         ''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('ALTER TABLE events ADD COLUMN location TEXT');
+        }
+        if (oldVersion < 3) {
+          await db.execute('ALTER TABLE events ADD COLUMN startDate TEXT');
+          await db.execute('ALTER TABLE events ADD COLUMN endDate TEXT');
+        }
       },
     );
   }

@@ -245,8 +245,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                       const SizedBox(height: 10),
                       Text(
                         _scanning
-                            ? 'Leyendo tu receta...'
-                            : 'Aquí aparecerá tu receta',
+                            ? 'Procesando imagen...'
+                            : 'Escanea tu receta',
+                        textAlign: TextAlign.center,
                         style:
                             Theme.of(context).textTheme.bodyMedium?.copyWith(
                                   color: isDarkMode
@@ -432,28 +433,6 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                   ),
                 ),
               ],
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          // Texto extraído
-          Text(
-            'Texto extraído:',
-            style: Theme.of(context).textTheme.displaySmall,
-          ),
-          const SizedBox(height: 8),
-          GlassCard(
-            margin: EdgeInsets.zero,
-            child: Text(
-              _recognizedText.isNotEmpty
-                  ? _recognizedText
-                  : 'No se detectó texto',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontSize: 14,
-                height: 1.7,
-                color: isDarkMode ? AppTheme.textLight : AppTheme.textMainLight,
-              ),
             ),
           ),
 

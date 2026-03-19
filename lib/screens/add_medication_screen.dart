@@ -1,10 +1,17 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
+import 'package:intl/intl.dart';
 import '../config/theme.dart';
 import '../models/event.dart';
 import '../providers/providers.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/time_picker_widget.dart';
+import '../widgets/month_calendar_widget.dart';
 
 class AddMedicationScreen extends ConsumerStatefulWidget {
   final AgendaEvent? prefillEvent;
@@ -22,11 +29,16 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
   final _nameController = TextEditingController();
   final _doseController = TextEditingController();
   final _descController = TextEditingController();
+  final _locationController = TextEditingController();
   String _selectedFrequency = 'Diario';
   TimeOfDay _selectedTime = const TimeOfDay(hour: 8, minute: 0);
+  DateTime _selectedDate = DateTime.now();
+  DateTime? _startDate;
+  DateTime? _endDate;
   int _selectedType = 0;
   bool _saved = false;
   bool _saving = false;
+  String? _photoPath;
 
   bool get _isEditMode => widget.prefillEvent != null;
 
@@ -47,13 +59,13 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
     {
       'icon': Icons.local_hospital_rounded,
       'label': 'Cita Médica',
-      'color': const Color(0xFF5DADE2),
+      'color': const Color(0xFFFF6B35),
       'type': EventType.appointment,
     },
     {
       'icon': Icons.directions_walk_rounded,
       'label': 'Actividad',
-      'color': const Color(0xFF2ECC71),
+      'color': const Color(0xFFFF6B35),
       'type': EventType.activity,
     },
   ];
@@ -66,14 +78,19 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
       vsync: this,
     )..forward();
 
-    // Pre-llenar si viene de OCR o edición
     if (widget.prefillEvent != null) {
       _nameController.text = widget.prefillEvent!.title;
       _doseController.text = widget.prefillEvent!.dose ?? '';
       _descController.text = widget.prefillEvent!.description ?? '';
+      _locationController.text = widget.prefillEvent!.location ?? '';
       _selectedFrequency = widget.prefillEvent!.frequency ?? 'Diario';
       _selectedTime = TimeOfDay.fromDateTime(widget.prefillEvent!.dateTime);
-      _selectedType = widget.prefillEvent!.type.index.clamp(0, _eventTypes.length - 1);
+      _selectedDate = widget.prefillEvent!.dateTime;
+      _selectedType =
+          widget.prefillEvent!.type.index.clamp(0, _eventTypes.length - 1);
+      _photoPath = widget.prefillEvent!.imagePath;
+      _startDate = widget.prefillEvent!.startDate;
+      _endDate = widget.prefillEvent!.endDate;
     }
   }
 
@@ -83,9 +100,204 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
     _nameController.dispose();
     _doseController.dispose();
     _descController.dispose();
+    _locationController.dispose();
     super.dispose();
   }
 
+  // ──── Getters del tipo actual ────
+  EventType get _currentEventType =>
+      _eventTypes[_selectedType]['type'] as EventType;
+  bool get _isMedication => _currentEventType == EventType.medication;
+  bool get _isAppointment => _currentEventType == EventType.appointment;
+  bool get _isActivity => _currentEventType == EventType.activity;
+
+  // ──── Hints dinámicos ────
+  String get _nameHint {
+    switch (_currentEventType) {
+      case EventType.medication:
+        return 'Ej: Metformina 500mg';
+      case EventType.appointment:
+        return 'Ej: Dr. García';
+      case EventType.activity:
+        return 'Ej: Caminata por el parque';
+      case EventType.other:
+        return 'Nombre del evento';
+    }
+  }
+
+  String get _nameLabel {
+    switch (_currentEventType) {
+      case EventType.medication:
+        return 'Nombre del medicamento';
+      case EventType.appointment:
+        return 'Doctor / Clínica';
+      case EventType.activity:
+        return 'Nombre de la actividad';
+      case EventType.other:
+        return 'Nombre';
+    }
+  }
+
+  // ──── Foto ────
+  Future<void> _pickPhoto() async {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        decoration: BoxDecoration(
+          color: isDarkMode ? AppTheme.cardDark : Colors.white,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(28),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 5,
+              margin: const EdgeInsets.only(bottom: 20),
+              decoration: BoxDecoration(
+                color: AppTheme.textMuted.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            Text(
+              'Agregar foto',
+              style:
+                  Theme.of(ctx).textTheme.displayMedium?.copyWith(fontSize: 20),
+            ),
+            const SizedBox(height: 20),
+            _photoOption(
+              ctx,
+              Icons.camera_alt_rounded,
+              'Tomar foto',
+              ImageSource.camera,
+              isDarkMode,
+            ),
+            const SizedBox(height: 10),
+            _photoOption(
+              ctx,
+              Icons.photo_library_rounded,
+              'Elegir de galería',
+              ImageSource.gallery,
+              isDarkMode,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (source == null) return;
+
+    final picker = ImagePicker();
+    final pickedFile = await picker.pickImage(
+      source: source,
+      maxWidth: 800,
+      maxHeight: 800,
+      imageQuality: 85,
+    );
+
+    if (pickedFile == null) return;
+
+    final appDir = await getApplicationDocumentsDirectory();
+    final photoDir = Directory(p.join(appDir.path, 'medication_photos'));
+    if (!await photoDir.exists()) {
+      await photoDir.create(recursive: true);
+    }
+
+    final ext = p.extension(pickedFile.path);
+    final fileName = '${const Uuid().v4()}$ext';
+    final savedPath = p.join(photoDir.path, fileName);
+    await File(pickedFile.path).copy(savedPath);
+
+    setState(() => _photoPath = savedPath);
+  }
+
+  Widget _photoOption(
+    BuildContext ctx,
+    IconData icon,
+    String label,
+    ImageSource source,
+    bool isDarkMode,
+  ) {
+    return GestureDetector(
+      onTap: () => Navigator.pop(ctx, source),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+        decoration: BoxDecoration(
+          color: isDarkMode
+              ? Colors.white.withValues(alpha: 0.06)
+              : const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: AppTheme.accentOrange, size: 28),
+            const SizedBox(width: 14),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+                color: isDarkMode ? AppTheme.textLight : AppTheme.textMainLight,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ──── Fecha (solo Cita Médica) ────
+  Future<void> _pickDate() async {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+      builder: (context, child) {
+        return Theme(
+          data: _calendarTheme(isDarkMode),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  // ──── Rango de fechas (Medicamento y Actividad) ────
+  Future<void> _pickDateRange() async {
+    final range = await MonthCalendarRangePicker.show(
+      context,
+      initialStart: _startDate,
+      initialEnd: _endDate,
+    );
+    if (range != null) {
+      setState(() {
+        _startDate = range.start;
+        _endDate = range.end;
+      });
+    }
+  }
+
+  // ──── Hora (custom scroll picker) ────
+  Future<void> _pickTime() async {
+    final time = await ScrollTimePicker.show(
+      context,
+      initialTime: _selectedTime,
+    );
+    if (time != null) {
+      setState(() => _selectedTime = time);
+    }
+  }
+
+  // ──── Guardar ────
   Future<void> _saveEvent() async {
     if (_nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -99,18 +311,19 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
 
     setState(() => _saving = true);
 
-    final now = DateTime.now();
+    final baseDate = _isAppointment ? _selectedDate : DateTime.now();
     final dateTime = DateTime(
-      now.year,
-      now.month,
-      now.day,
+      baseDate.year,
+      baseDate.month,
+      baseDate.day,
       _selectedTime.hour,
       _selectedTime.minute,
     );
-    // Si la hora ya pasó hoy, programar para mañana
-    final scheduledDate = dateTime.isBefore(now)
-        ? dateTime.add(const Duration(days: 1))
-        : dateTime;
+
+    final scheduledDate =
+        (!_isAppointment && dateTime.isBefore(DateTime.now()))
+            ? dateTime.add(const Duration(days: 1))
+            : dateTime;
 
     final event = AgendaEvent(
       id: _isEditMode ? widget.prefillEvent!.id : const Uuid().v4(),
@@ -120,16 +333,22 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
           : _descController.text.trim(),
       dateTime: scheduledDate,
       type: _eventTypes[_selectedType]['type'] as EventType,
-      dose: _doseController.text.trim().isEmpty
-          ? null
-          : _doseController.text.trim(),
-      frequency: _selectedFrequency,
-      imagePath: _isEditMode ? widget.prefillEvent!.imagePath : null,
+      dose: _isMedication && _doseController.text.trim().isNotEmpty
+          ? _doseController.text.trim()
+          : null,
+      frequency: _isMedication ? _selectedFrequency : null,
+      imagePath: _isMedication ? _photoPath : null,
+      location: _isAppointment && _locationController.text.trim().isNotEmpty
+          ? _locationController.text.trim()
+          : null,
+      startDate: (_isMedication || _isActivity) ? _startDate : null,
+      endDate: (_isMedication || _isActivity) ? _endDate : null,
     );
 
     if (_isEditMode) {
-      // Editar: eliminar el viejo y agregar el actualizado
-      await ref.read(eventsProvider.notifier).deleteEvent(widget.prefillEvent!.id);
+      await ref
+          .read(eventsProvider.notifier)
+          .deleteEvent(widget.prefillEvent!.id);
     }
     await ref.read(eventsProvider.notifier).addEvent(event);
 
@@ -207,419 +426,119 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
   }
 
   Widget _buildFormView(bool isDarkMode) {
+    int fieldIndex = 0;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Tipo de evento
+          // ──── Tipo de evento ────
           _buildAnimatedField(
-            0,
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Tipo de evento',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textMuted,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: List.generate(_eventTypes.length, (index) {
-                    final type = _eventTypes[index];
-                    final isSelected = _selectedType == index;
-                    return Expanded(
-                      child: GestureDetector(
-                        onTap: () => setState(() => _selectedType = index),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          margin: EdgeInsets.only(
-                            right: index < _eventTypes.length - 1 ? 10 : 0,
-                          ),
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? (type['color'] as Color).withValues(
-                                    alpha: 0.2,
-                                  )
-                                : (isDarkMode
-                                      ? AppTheme.cardDark
-                                      : Theme.of(context).colorScheme.surface),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: isSelected
-                                  ? type['color'] as Color
-                                  : (isDarkMode
-                                        ? Colors.transparent
-                                        : AppTheme.borderLight),
-                              width: 2,
-                            ),
-                          ),
-                          child: Column(
-                            children: [
-                              Icon(
-                                type['icon'] as IconData,
-                                color: isSelected
-                                    ? type['color'] as Color
-                                    : AppTheme.textMuted,
-                                size: 30,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                type['label'] as String,
-                                style: AppTheme.captionText.copyWith(
-                                  color: isSelected
-                                      ? type['color'] as Color
-                                      : AppTheme.textMuted,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                  fontSize: 12,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ],
-            ),
+            fieldIndex++,
+            _buildTypeSelector(isDarkMode),
           ),
 
           const SizedBox(height: 24),
 
-          // Nombre
+          // ──── Nombre ────
           _buildAnimatedField(
-            1,
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Nombre',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textMuted,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _nameController,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                  decoration: InputDecoration(
-                    hintText: 'Ej: Metformina 500mg',
-                    prefixIcon: Icon(
-                      _eventTypes[_selectedType]['icon'] as IconData,
-                      color: _eventTypes[_selectedType]['color'] as Color,
-                    ),
-                  ),
-                ),
-              ],
+            fieldIndex++,
+            _buildTextField(
+              label: _nameLabel,
+              hint: _nameHint,
+              controller: _nameController,
+              icon: _eventTypes[_selectedType]['icon'] as IconData,
             ),
           ),
 
+          // ──── Campos solo de Medicamento ────
+          if (_isMedication) ...[
+            const SizedBox(height: 24),
+            _buildAnimatedField(
+              fieldIndex++,
+              _buildTextField(
+                label: 'Dosis',
+                hint: 'Ej: 1 tableta',
+                controller: _doseController,
+                icon: Icons.straighten_rounded,
+              ),
+            ),
+            const SizedBox(height: 24),
+            _buildAnimatedField(
+              fieldIndex++,
+              _buildPhotoField(isDarkMode),
+            ),
+          ],
+
+          // ──── Campo solo de Cita Médica ────
+          if (_isAppointment) ...[
+            const SizedBox(height: 24),
+            _buildAnimatedField(
+              fieldIndex++,
+              _buildTextField(
+                label: 'Lugar (opcional)',
+                hint: 'Ej: Hospital ABC, Consultorio 5',
+                controller: _locationController,
+                icon: Icons.location_on_rounded,
+              ),
+            ),
+            const SizedBox(height: 24),
+            _buildAnimatedField(
+              fieldIndex++,
+              _buildDateField(isDarkMode),
+            ),
+          ],
+
           const SizedBox(height: 24),
 
-          // Descripción
+          // ──── Hora (todos) ────
           _buildAnimatedField(
-            2,
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Descripción (opcional)',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textMuted,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _descController,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    hintText: 'Ej: Tomar con alimentos',
-                    prefixIcon: Icon(
-                      Icons.notes_rounded,
-                      color: AppTheme.textMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            fieldIndex++,
+            _buildTimeField(isDarkMode),
           ),
 
-          const SizedBox(height: 24),
-
-          // Dosis
-          _buildAnimatedField(
-            3,
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Dosis',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textMuted,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _doseController,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                  decoration: const InputDecoration(
-                    hintText: 'Ej: 1 tableta',
-                    prefixIcon: Icon(
-                      Icons.straighten_rounded,
-                      color: AppTheme.textMuted,
-                    ),
-                  ),
-                ),
-              ],
+          // ──── Frecuencia (solo Medicamento) ────
+          if (_isMedication) ...[
+            const SizedBox(height: 24),
+            _buildAnimatedField(
+              fieldIndex++,
+              _buildFrequencySelector(isDarkMode),
             ),
-          ),
+          ],
 
-          const SizedBox(height: 24),
-
-          // Foto (opcional)
-          _buildAnimatedField(
-            4,
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Foto (opcional)',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textMuted,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                GestureDetector(
-                  onTap: () {
-                    // Logic to add photo would go here
-                  },
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    decoration: BoxDecoration(
-                      color: isDarkMode
-                          ? AppTheme.cardDark
-                          : Theme.of(context).scaffoldBackgroundColor,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppTheme.accentOrange,
-                        width: 2,
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        const Icon(
-                          Icons.camera_alt_rounded,
-                          color: AppTheme.accentOrange,
-                          size: 32,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Toca para agregar',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: AppTheme.accentOrange,
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+          // ──── Rango de fechas (Medicamento y Actividad) ────
+          if (_isMedication || _isActivity) ...[
+            const SizedBox(height: 24),
+            _buildAnimatedField(
+              fieldIndex++,
+              _buildDateRangeField(isDarkMode),
             ),
-          ),
+          ],
 
           const SizedBox(height: 24),
 
-          // Hora
+          // ──── Notas (todos) ────
           _buildAnimatedField(
-            5,
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Hora',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textMuted,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                GestureDetector(
-                  onTap: () async {
-                    final time = await showTimePicker(
-                      context: context,
-                      initialTime: _selectedTime,
-                      builder: (context, child) {
-                        return Theme(
-                          data: ThemeData.dark().copyWith(
-                            colorScheme: const ColorScheme.dark(
-                              primary: AppTheme.accentOrange,
-                              surface: AppTheme.cardDark,
-                            ),
-                          ),
-                          child: child!,
-                        );
-                      },
-                    );
-                    if (time != null) {
-                      setState(() => _selectedTime = time);
-                    }
-                  },
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: isDarkMode
-                          ? AppTheme.cardDark
-                          : Theme.of(context).colorScheme.surface,
-                      borderRadius: AppTheme.inputRadius,
-                      border: isDarkMode
-                          ? null
-                          : Border.all(color: AppTheme.borderLight),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.access_time_rounded,
-                          color: AppTheme.accentOrange,
-                          size: 28,
-                        ),
-                        const SizedBox(width: 14),
-                        Text(
-                          _selectedTime.format(context),
-                          style: Theme.of(
-                            context,
-                          ).textTheme.displayMedium?.copyWith(fontSize: 28),
-                        ),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isDarkMode
-                                ? Colors.white.withValues(alpha: 0.1)
-                                : const Color(0xFFE2E8F0),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: isDarkMode
-                                  ? Colors.white.withValues(alpha: 0.05)
-                                  : Colors.black.withValues(alpha: 0.1),
-                              width: 1,
-                            ),
-                          ),
-                          child: Text(
-                            'Cambiar',
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(
-                                  color: isDarkMode
-                                      ? Colors.white
-                                      : Colors.black,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          // Frecuencia
-          _buildAnimatedField(
-            6,
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Frecuencia',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.textMuted,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: _frequencies.map((freq) {
-                    final isSelected = _selectedFrequency == freq;
-                    return GestureDetector(
-                      onTap: () => setState(() => _selectedFrequency = freq),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 14,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: isSelected ? AppTheme.orangeGradient : null,
-                          color: isSelected
-                              ? null
-                              : (isDarkMode
-                                    ? AppTheme.cardDark
-                                    : Theme.of(context).colorScheme.surface),
-                          borderRadius: BorderRadius.circular(14),
-                          border: isDarkMode || isSelected
-                              ? null
-                              : Border.all(color: AppTheme.borderLight),
-                          boxShadow: isSelected
-                              ? [
-                                  BoxShadow(
-                                    color: AppTheme.accentOrange.withValues(
-                                      alpha: 0.3,
-                                    ),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: Text(
-                          freq,
-                          style: AppTheme.bodyMedium.copyWith(
-                            color: isSelected
-                                ? Colors.white
-                                : AppTheme.textMuted,
-                            fontWeight: isSelected
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
+            fieldIndex++,
+            _buildTextField(
+              label: 'Notas (opcional)',
+              hint: _isMedication
+                  ? 'Ej: Tomar con alimentos'
+                  : _isAppointment
+                      ? 'Ej: Llevar estudios de laboratorio'
+                      : 'Ej: Llevar agua',
+              controller: _descController,
+              icon: Icons.notes_rounded,
+              maxLines: 2,
             ),
           ),
 
           const SizedBox(height: 36),
 
-          // Guardar
+          // ──── Guardar ────
           _buildAnimatedField(
-            7,
+            fieldIndex++,
             LargeButton(
               label: _saving
                   ? (_isEditMode ? 'Actualizando...' : 'Guardando...')
@@ -637,6 +556,582 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
 
           const SizedBox(height: 16),
         ],
+      ),
+    );
+  }
+
+  // ─────────────────────── Sub-widgets ───────────────────────
+
+  Widget _buildTypeSelector(bool isDarkMode) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Tipo de evento',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppTheme.textMuted,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: List.generate(_eventTypes.length, (index) {
+            final type = _eventTypes[index];
+            final isSelected = _selectedType == index;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _selectedType = index),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  margin: EdgeInsets.only(
+                    right: index < _eventTypes.length - 1 ? 10 : 0,
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppTheme.accentOrange.withValues(alpha: 0.2)
+                        : (isDarkMode
+                              ? AppTheme.cardDark
+                              : Theme.of(context).colorScheme.surface),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isSelected
+                          ? AppTheme.accentOrange
+                          : (isDarkMode
+                                ? Colors.transparent
+                                : AppTheme.borderLight),
+                      width: 2,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        type['icon'] as IconData,
+                        color: isSelected
+                            ? AppTheme.accentOrange
+                            : AppTheme.textMuted,
+                        size: 30,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        type['label'] as String,
+                        style: AppTheme.captionText.copyWith(
+                          color: isSelected
+                              ? AppTheme.accentOrange
+                              : AppTheme.textMuted,
+                          fontWeight:
+                              isSelected ? FontWeight.w600 : FontWeight.w400,
+                          fontSize: 12,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTextField({
+    required String label,
+    required String hint,
+    required TextEditingController controller,
+    required IconData icon,
+    int maxLines = 1,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppTheme.textMuted,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: controller,
+          style: Theme.of(context).textTheme.bodyLarge,
+          maxLines: maxLines,
+          decoration: InputDecoration(
+            hintText: hint,
+            prefixIcon: Icon(icon, color: AppTheme.accentOrange),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPhotoField(bool isDarkMode) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Foto del medicamento (opcional)',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppTheme.textMuted,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 10),
+        GestureDetector(
+          onTap: _pickPhoto,
+          child: _photoPath != null && File(_photoPath!).existsSync()
+              ? Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.file(
+                        File(_photoPath!),
+                        width: double.infinity,
+                        height: 180,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: GestureDetector(
+                        onTap: () => setState(() => _photoPath = null),
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppTheme.alertRed,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.camera_alt_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                            SizedBox(width: 6),
+                            Text(
+                              'Cambiar',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+              : Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  decoration: BoxDecoration(
+                    color: isDarkMode
+                        ? AppTheme.cardDark
+                        : Theme.of(context).scaffoldBackgroundColor,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: AppTheme.accentOrange,
+                      width: 2,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.camera_alt_rounded,
+                        color: AppTheme.accentOrange,
+                        size: 32,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Toca para agregar foto',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.accentOrange,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDateField(bool isDarkMode) {
+    final dateFormat = DateFormat('d MMM yyyy', 'es');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Fecha',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppTheme.textMuted,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 10),
+        GestureDetector(
+          onTap: _pickDate,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: isDarkMode
+                  ? AppTheme.cardDark
+                  : Theme.of(context).colorScheme.surface,
+              borderRadius: AppTheme.inputRadius,
+              border: isDarkMode
+                  ? null
+                  : Border.all(color: AppTheme.borderLight),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.calendar_today_rounded,
+                  color: AppTheme.accentOrange,
+                  size: 28,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    dateFormat.format(_selectedDate),
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDarkMode
+                        ? Colors.white.withValues(alpha: 0.1)
+                        : const Color(0xFFE2E8F0),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    'Cambiar',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: isDarkMode ? Colors.white : Colors.black,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTimeField(bool isDarkMode) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Hora',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppTheme.textMuted,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 10),
+        GestureDetector(
+          onTap: _pickTime,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: isDarkMode
+                  ? AppTheme.cardDark
+                  : Theme.of(context).colorScheme.surface,
+              borderRadius: AppTheme.inputRadius,
+              border: isDarkMode
+                  ? null
+                  : Border.all(color: AppTheme.borderLight),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.access_time_rounded,
+                  color: AppTheme.accentOrange,
+                  size: 28,
+                ),
+                const SizedBox(width: 14),
+                Text(
+                  _selectedTime.format(context),
+                  style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                    fontSize: 28,
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDarkMode
+                        ? Colors.white.withValues(alpha: 0.1)
+                        : const Color(0xFFE2E8F0),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    'Cambiar',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: isDarkMode ? Colors.white : Colors.black,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFrequencySelector(bool isDarkMode) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Frecuencia',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppTheme.textMuted,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: _frequencies.map((freq) {
+            final isSelected = _selectedFrequency == freq;
+            return GestureDetector(
+              onTap: () => setState(() => _selectedFrequency = freq),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  gradient: isSelected ? AppTheme.orangeGradient : null,
+                  color: isSelected
+                      ? null
+                      : (isDarkMode
+                            ? AppTheme.cardDark
+                            : Theme.of(context).colorScheme.surface),
+                  borderRadius: BorderRadius.circular(14),
+                  border: isDarkMode || isSelected
+                      ? null
+                      : Border.all(color: AppTheme.borderLight),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: AppTheme.accentOrange.withValues(alpha: 0.3),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Text(
+                  freq,
+                  style: AppTheme.bodyMedium.copyWith(
+                    color: isSelected ? Colors.white : AppTheme.textMuted,
+                    fontWeight:
+                        isSelected ? FontWeight.w600 : FontWeight.w400,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDateRangeField(bool isDarkMode) {
+    final dateFormat = DateFormat('d MMM', 'es');
+    final hasRange = _startDate != null && _endDate != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Período (¿de qué día a qué día?)',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppTheme.textMuted,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 10),
+        GestureDetector(
+          onTap: _pickDateRange,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: isDarkMode
+                  ? AppTheme.cardDark
+                  : Theme.of(context).colorScheme.surface,
+              borderRadius: AppTheme.inputRadius,
+              border: isDarkMode
+                  ? null
+                  : Border.all(color: AppTheme.borderLight),
+            ),
+            child: hasRange
+                ? Row(
+                    children: [
+                      const Icon(
+                        Icons.date_range_rounded,
+                        color: AppTheme.accentOrange,
+                        size: 26,
+                      ),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: _dateChip(
+                            dateFormat.format(_startDate!), isDarkMode),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 6),
+                        child: Icon(
+                          Icons.arrow_forward_rounded,
+                          color: AppTheme.accentOrange,
+                          size: 20,
+                        ),
+                      ),
+                      Flexible(
+                        child: _dateChip(
+                            dateFormat.format(_endDate!), isDarkMode),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDarkMode
+                              ? Colors.white.withValues(alpha: 0.1)
+                              : const Color(0xFFE2E8F0),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          'Cambiar',
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: isDarkMode ? Colors.white : Colors.black,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      const Icon(
+                        Icons.date_range_rounded,
+                        color: AppTheme.accentOrange,
+                        size: 28,
+                      ),
+                      const SizedBox(width: 14),
+                      Text(
+                        'Toca para seleccionar',
+                        style:
+                            Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppTheme.textMuted,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _dateChip(String text, bool isDarkMode) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppTheme.accentOrange.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: AppTheme.accentOrange,
+        ),
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+
+  // ──── Tema del calendario ────
+  ThemeData _calendarTheme(bool isDarkMode) {
+    final base = isDarkMode ? ThemeData.dark() : ThemeData.light();
+    return base.copyWith(
+      colorScheme: isDarkMode
+          ? ColorScheme.dark(
+              primary: AppTheme.accentOrange,
+              onPrimary: Colors.white,
+              surface: const Color(0xFF2D2D3A),
+              onSurface: Colors.white,
+            )
+          : ColorScheme.light(
+              primary: AppTheme.accentOrange,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: Colors.black,
+            ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppTheme.accentOrange,
+        ),
       ),
     );
   }
