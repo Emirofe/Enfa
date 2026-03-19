@@ -239,8 +239,11 @@ class _MainNavigationState extends State<MainNavigation>
 
   Widget _buildBottomNav(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
+
     return Container(
-      height: 85,
+      height: 85 + bottomPadding,
+      padding: EdgeInsets.only(bottom: bottomPadding),
       decoration: BoxDecoration(
         color: isDarkMode ? AppTheme.primaryMid : AppTheme.cardWhite,
         border: Border(
