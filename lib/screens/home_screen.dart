@@ -20,8 +20,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   late AnimationController _headerController;
   late Animation<double> _headerSlide;
   late Animation<double> _headerFade;
-  bool _showGuide = false;
+  OverlayEntry? _guideOverlayEntry;
   int _guideStep = 0;
+  final _calendarKey = GlobalKey();
+  final _helpKey = GlobalKey();
 
   @override
   void initState() {
@@ -47,8 +49,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       if (settings != null &&
           settings.onboardingCompleted &&
           !settings.homeGuideShown) {
-        setState(() => _showGuide = true);
         ref.read(settingsProvider.notifier).setHomeGuideShown(true);
+        _showGuideStep();
       }
     });
   }
@@ -56,6 +58,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void dispose() {
     _headerController.dispose();
+    _guideOverlayEntry?.remove();
+    _guideOverlayEntry?.dispose();
     super.dispose();
   }
 
@@ -80,10 +84,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   String _subtitleForEvent(AgendaEvent event) {
     switch (event.type) {
       case EventType.medication:
-        return [
-          if (event.dose != null) event.dose!,
-          if (event.frequency != null) event.frequency!,
-        ].join(' · ');
+        final parts = <String>[];
+        if (event.dose != null) parts.add(event.dose!);
+        if (event.frequency != null) parts.add(event.frequency!);
+
+        // Calcular duración si tiene fechas
+        if (event.startDate != null && event.endDate != null) {
+          final diff = event.endDate!.difference(event.startDate!).inDays + 1;
+          parts.add('$diff días');
+        } else {
+          parts.add('De uso continuo');
+        }
+
+        return parts.join(' · ');
       case EventType.appointment:
         return event.location ?? event.description ?? 'Cita médica';
       case EventType.activity:
@@ -122,9 +135,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             decoration: isDarkMode
                 ? const BoxDecoration(gradient: AppTheme.primaryGradient)
                 : BoxDecoration(
-                    color: Theme.of(context).scaffoldBackgroundColor),
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                  ),
             child: SafeArea(
               bottom: false,
+              // Vista principal
               child: Column(
                 children: [
                   // Header animado
@@ -145,6 +160,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         children: [
                           // Calendario ícono — toca para ver mes completo
                           GestureDetector(
+                            key: _calendarKey,
                             onTap: _openFullCalendar,
                             child: Container(
                               width: 50,
@@ -197,8 +213,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           ),
                           // Botón de ayuda
                           GestureDetector(
-                            onTap: () =>
-                                _showHelpSheet(context, isDarkMode),
+                            key: _helpKey,
+                            onTap: () => _showHelpSheet(context, isDarkMode),
                             child: Container(
                               width: 46,
                               height: 46,
@@ -237,7 +253,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           now.month,
                           now.day - now.weekday + 1 + index,
                         );
-                        final isSelected = day.year == selectedDate.year &&
+                        final isSelected =
+                            day.year == selectedDate.year &&
                             day.month == selectedDate.month &&
                             day.day == selectedDate.day;
 
@@ -245,15 +262,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           data: (events) => events.any((e) {
                             final matchesExact =
                                 e.dateTime.year == day.year &&
-                                    e.dateTime.month == day.month &&
-                                    e.dateTime.day == day.day;
+                                e.dateTime.month == day.month &&
+                                e.dateTime.day == day.day;
                             if (matchesExact) return true;
                             if (e.startDate != null && e.endDate != null) {
                               final d = DateTime(day.year, day.month, day.day);
-                              final s = DateTime(e.startDate!.year,
-                                  e.startDate!.month, e.startDate!.day);
-                              final en = DateTime(e.endDate!.year,
-                                  e.endDate!.month, e.endDate!.day);
+                              final s = DateTime(
+                                e.startDate!.year,
+                                e.startDate!.month,
+                                e.startDate!.day,
+                              );
+                              final en = DateTime(
+                                e.endDate!.year,
+                                e.endDate!.month,
+                                e.endDate!.day,
+                              );
                               return !d.isBefore(s) && !d.isAfter(en);
                             }
                             return false;
@@ -263,15 +286,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         );
 
                         return GestureDetector(
-                          onTap: () => ref
-                              .read(selectedDateProvider.notifier)
-                              .state = day,
+                          onTap: () =>
+                              ref.read(selectedDateProvider.notifier).state =
+                                  day,
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 300),
                             width: 60,
                             margin: const EdgeInsets.symmetric(horizontal: 4),
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 12),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
                             decoration: BoxDecoration(
                               gradient: isSelected
                                   ? AppTheme.orangeGradient
@@ -283,8 +305,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               boxShadow: isSelected
                                   ? [
                                       BoxShadow(
-                                        color:
-                                            AppTheme.accentOrange.withValues(
+                                        color: AppTheme.accentOrange.withValues(
                                           alpha: 0.4,
                                         ),
                                         blurRadius: 14,
@@ -297,17 +318,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  DateFormat('EEE', 'es')
-                                      .format(day)
-                                      .toUpperCase(),
+                                  DateFormat(
+                                    'EEE',
+                                    'es',
+                                  ).format(day).toUpperCase(),
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                     color: isSelected
                                         ? Colors.white.withValues(alpha: 0.85)
                                         : (isDarkMode
-                                            ? AppTheme.textMuted
-                                            : AppTheme.textMutedLight),
+                                              ? AppTheme.textMuted
+                                              : AppTheme.textMutedLight),
                                   ),
                                 ),
                                 const SizedBox(height: 6),
@@ -318,11 +340,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                     fontWeight: FontWeight.w600,
                                     color: isSelected
                                         ? Colors.white
-                                        : Theme.of(context)
-                                                .textTheme
-                                                .bodyLarge
-                                                ?.color ??
-                                            AppTheme.textWhite,
+                                        : Theme.of(
+                                                context,
+                                              ).textTheme.bodyLarge?.color ??
+                                              AppTheme.textWhite,
                                   ),
                                 ),
                                 const SizedBox(height: 6),
@@ -360,8 +381,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       children: [
                         Text(
                           DateFormat('EEEE d', 'es').format(selectedDate),
-                          style:
-                              Theme.of(context).textTheme.displayMedium,
+                          style: Theme.of(context).textTheme.displayMedium,
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -376,9 +396,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           ),
                           child: Text(
                             '${dayEvents.length} evento${dayEvents.length == 1 ? '' : 's'}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
+                            style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
                                   color: AppTheme.accentOrange,
                                   fontWeight: FontWeight.w600,
@@ -410,59 +428,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             final color = _colorForType(event.type);
                             final icon = _iconForType(event.type);
 
-                            return Dismissible(
-                              key: Key(event.id),
-                              direction: DismissDirection.endToStart,
-                              background: Container(
-                                alignment: Alignment.centerRight,
-                                padding: const EdgeInsets.only(right: 20),
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 18,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.alertRed.withValues(
-                                    alpha: 0.2,
-                                  ),
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: const Icon(
-                                  Icons.delete_rounded,
-                                  color: AppTheme.alertRed,
-                                  size: 28,
-                                ),
-                              ),
-                              onDismissed: (_) {
+                            return EventTile(
+                              title: event.title,
+                              subtitle: _subtitleForEvent(event),
+                              time: DateFormat('h:mm a').format(event.dateTime),
+                              icon: icon,
+                              color: color,
+                              isCompleted: event.isCompleted,
+                              onComplete: () {
                                 ref
                                     .read(eventsProvider.notifier)
-                                    .deleteEvent(event.id);
+                                    .markCompleted(
+                                      event.id,
+                                      !event.isCompleted,
+                                    );
                               },
-                              child: GestureDetector(
-                                onTap: () {
-                                  Navigator.pushNamed(
-                                    context,
-                                    '/add',
-                                    arguments: event,
-                                  );
-                                },
-                                child: EventTile(
-                                  title: event.title,
-                                  subtitle: _subtitleForEvent(event),
-                                  time: DateFormat('h:mm a')
-                                      .format(event.dateTime),
-                                  icon: icon,
-                                  color: color,
-                                  isCompleted: event.isCompleted,
-                                  onComplete: () {
-                                    ref
-                                        .read(eventsProvider.notifier)
-                                        .markCompleted(
-                                          event.id,
-                                          !event.isCompleted,
-                                        );
-                                  },
-                                ),
-                              ),
                             );
                           },
                         );
@@ -473,16 +453,74 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               ),
             ),
           ),
-
-          // ──── Guía de bienvenida overlay ────
-          if (_showGuide) _buildGuideOverlay(isDarkMode),
         ],
       ),
     );
   }
 
+  Widget _emptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.event_available_rounded,
+            size: 80,
+            color:
+                (Theme.of(context).brightness == Brightness.dark
+                        ? AppTheme.textMuted
+                        : AppTheme.textMutedLight)
+                    .withValues(alpha: 0.3),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Sin eventos para este día',
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color:
+                  (Theme.of(context).brightness == Brightness.dark
+                          ? AppTheme.textMuted
+                          : AppTheme.textMutedLight)
+                      .withValues(alpha: 0.5),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Toca + para agregar uno',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color:
+                  (Theme.of(context).brightness == Brightness.dark
+                          ? AppTheme.textMuted
+                          : AppTheme.textMutedLight)
+                      .withValues(alpha: 0.3),
+            ),
+          ),
+          const SizedBox(height: 80),
+        ],
+      ),
+    );
+  }
+
+  void _showGuideStep() {
+    _guideOverlayEntry?.remove();
+    _guideOverlayEntry = OverlayEntry(
+      builder: (context) => _buildGuideOverlay(context),
+    );
+    Overlay.of(context).insert(_guideOverlayEntry!);
+  }
+
+  void _nextGuideStep() {
+    // 4 steps total
+    if (_guideStep == 3) {
+      _guideOverlayEntry?.remove();
+      _guideOverlayEntry = null;
+    } else {
+      _guideStep++;
+      _guideOverlayEntry?.markNeedsBuild();
+    }
+  }
+
   // ──── Guía de bienvenida interactiva ────
-  Widget _buildGuideOverlay(bool isDarkMode) {
+  Widget _buildGuideOverlay(BuildContext context) {
     final steps = [
       {
         'icon': Icons.add_rounded,
@@ -502,168 +540,181 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         'desc':
             'Si tienes dudas, toca el signo de interrogación arriba a la derecha para ver la guía completa.',
       },
+      {
+        'icon': Icons.edit_note_rounded,
+        'title': 'Editar',
+        'desc':
+            'Toca "Editar" en la barra de abajo para modificar o borrar tus medicamentos y citas.',
+      },
     ];
 
     final step = steps[_guideStep];
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final isLast = _guideStep == steps.length - 1;
 
     return GestureDetector(
-      onTap: () {
-        if (isLast) {
-          setState(() => _showGuide = false);
-        } else {
-          setState(() => _guideStep++);
-        }
-      },
+      onTap: _nextGuideStep,
       child: Container(
         color: Colors.black.withValues(alpha: 0.75),
         width: double.infinity,
         height: double.infinity,
-        child: Center(
-          child: TweenAnimationBuilder<double>(
-            key: ValueKey(_guideStep),
-            tween: Tween(begin: 0.0, end: 1.0),
-            duration: const Duration(milliseconds: 400),
-            curve: Curves.easeOut,
-            builder: (context, value, child) {
-              return Opacity(
-                opacity: value,
-                child: Transform.scale(
-                  scale: 0.9 + (0.1 * value),
-                  child: child,
-                ),
-              );
-            },
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 32),
-              padding: const EdgeInsets.all(30),
-              decoration: BoxDecoration(
-                color: isDarkMode ? AppTheme.cardDark : Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.accentOrange.withValues(alpha: 0.3),
-                    blurRadius: 30,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Paso indicador
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(steps.length, (i) {
-                      return Container(
-                        width: i == _guideStep ? 24 : 8,
-                        height: 8,
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        decoration: BoxDecoration(
-                          color: i == _guideStep
-                              ? AppTheme.accentOrange
-                              : AppTheme.accentOrange.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      );
-                    }),
-                  ),
-                  const SizedBox(height: 24),
-                  Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: AppTheme.accentOrange.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            Center(
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey(_guideStep),
+                tween: Tween(begin: 0.0, end: 1.0),
+                duration: const Duration(milliseconds: 400),
+                curve: Curves.easeOut,
+                builder: (context, value, child) {
+                  return Opacity(
+                    opacity: value,
+                    child: Transform.scale(
+                      scale: 0.9 + (0.1 * value),
+                      child: child,
                     ),
-                    child: Icon(
-                      step['icon'] as IconData,
-                      color: AppTheme.accentOrange,
-                      size: 42,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    step['title'] as String,
-                    style: Theme.of(context)
-                        .textTheme
-                        .displayMedium
-                        ?.copyWith(fontSize: 24),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    step['desc'] as String,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontSize: 16,
-                      height: 1.5,
-                      color: isDarkMode
-                          ? AppTheme.textMuted
-                          : AppTheme.textMutedLight,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Container(
-                    width: double.infinity,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      gradient: AppTheme.orangeGradient,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      isLast ? '¡Entendido!' : 'Siguiente',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                  );
+                },
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 32),
+                  padding: const EdgeInsets.all(30),
+                  decoration: BoxDecoration(
+                    color: isDarkMode ? AppTheme.cardDark : Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.accentOrange.withValues(alpha: 0.3),
+                        blurRadius: 30,
+                        offset: const Offset(0, 10),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Paso indicador
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(steps.length, (i) {
+                          return Container(
+                            width: i == _guideStep ? 24 : 8,
+                            height: 8,
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            decoration: BoxDecoration(
+                              color: i == _guideStep
+                                  ? AppTheme.accentOrange
+                                  : AppTheme.accentOrange.withValues(
+                                      alpha: 0.2,
+                                    ),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          );
+                        }),
+                      ),
+                      const SizedBox(height: 24),
+                      Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentOrange.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Icon(
+                          step['icon'] as IconData,
+                          color: AppTheme.accentOrange,
+                          size: 42,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        step['title'] as String,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.displayMedium?.copyWith(fontSize: 24),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        step['desc'] as String,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontSize: 16,
+                          height: 1.5,
+                          color: isDarkMode
+                              ? AppTheme.textMuted
+                              : AppTheme.textMutedLight,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Container(
+                        width: double.infinity,
+                        height: 54,
+                        decoration: BoxDecoration(
+                          gradient: AppTheme.orangeGradient,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        alignment: Alignment.center,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: Text(
+                            isLast ? '¡Entendido!' : 'Siguiente',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
+            if (_guideStep == 0)
+              Positioned(
+                bottom:
+                    MediaQuery.of(context).padding.bottom +
+                    55, // 85 relative to absolute bottom - 30
+                left: MediaQuery.of(context).size.width / 2 - 30,
+                child: const _RipplePulse(),
+              ),
+            if (_guideStep == 1)
+              Builder(
+                builder: (context) {
+                  final box =
+                      _calendarKey.currentContext?.findRenderObject()
+                          as RenderBox?;
+                  final pos = box?.localToGlobal(Offset.zero) ?? Offset.zero;
+                  return Positioned(
+                    top: pos.dy + (box?.size.height ?? 50) / 2 - 30,
+                    left: pos.dx + (box?.size.width ?? 50) / 2 - 30,
+                    child: const _RipplePulse(),
+                  );
+                },
+              ),
+            if (_guideStep == 2)
+              Builder(
+                builder: (context) {
+                  final box =
+                      _helpKey.currentContext?.findRenderObject() as RenderBox?;
+                  final pos = box?.localToGlobal(Offset.zero) ?? Offset.zero;
+                  return Positioned(
+                    top: pos.dy + (box?.size.height ?? 46) / 2 - 30,
+                    left: pos.dx + (box?.size.width ?? 46) / 2 - 30,
+                    child: const _RipplePulse(),
+                  );
+                },
+              ),
+            if (_guideStep == 3)
+              Positioned(
+                bottom:
+                    MediaQuery.of(context).padding.bottom +
+                    12.5, // 42.5 absolute relative to bottom - 30
+                right: MediaQuery.of(context).size.width * 0.22,
+                child: const _RipplePulse(),
+              ),
+          ],
         ),
-      ),
-    );
-  }
-
-  Widget _emptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.event_available_rounded,
-            size: 80,
-            color: (Theme.of(context).brightness == Brightness.dark
-                    ? AppTheme.textMuted
-                    : AppTheme.textMutedLight)
-                .withValues(alpha: 0.3),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'Sin eventos para este día',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: (Theme.of(context).brightness == Brightness.dark
-                      ? AppTheme.textMuted
-                      : AppTheme.textMutedLight)
-                  .withValues(alpha: 0.5),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Toca + para agregar uno',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: (Theme.of(context).brightness == Brightness.dark
-                      ? AppTheme.textMuted
-                      : AppTheme.textMutedLight)
-                  .withValues(alpha: 0.3),
-            ),
-          ),
-          const SizedBox(height: 80),
-        ],
       ),
     );
   }
@@ -678,8 +729,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
           decoration: BoxDecoration(
             color: isDarkMode ? AppTheme.cardDark : Colors.white,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(28)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -695,9 +745,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               const SizedBox(height: 20),
               Text(
                 '¿Cómo usar Kuidia?',
-                style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                  fontSize: 22,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.displayMedium?.copyWith(fontSize: 22),
               ),
               const SizedBox(height: 20),
               _helpItem(
@@ -734,18 +784,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               ),
               _helpItem(
                 context,
-                Icons.edit_rounded,
+                Icons.edit_note_rounded,
                 AppTheme.accentOrange,
                 'Editar',
-                'Toca cualquier evento de la lista para cambiarlo.',
-                isDarkMode,
-              ),
-              _helpItem(
-                context,
-                Icons.swipe_left_rounded,
-                AppTheme.accentOrange,
-                'Eliminar',
-                'Desliza un evento hacia la izquierda para borrarlo.',
+                'Toca "Editar" en la barra de abajo para modificar o borrar tus eventos de forma segura.',
                 isDarkMode,
               ),
             ],
@@ -784,9 +826,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               children: [
                 Text(
                   title,
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    fontSize: 16,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.displaySmall?.copyWith(fontSize: 16),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -804,6 +846,68 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           ),
         ],
       ),
+    );
+  }
+}
+
+class _RipplePulse extends StatefulWidget {
+  const _RipplePulse();
+
+  @override
+  State<_RipplePulse> createState() => _RipplePulseState();
+}
+
+class _RipplePulseState extends State<_RipplePulse>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Pulso de opacidad: brilla fuerte → se apaga → brilla
+    final pulse = Tween<double>(
+      begin: 0.3,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+
+    return AnimatedBuilder(
+      animation: pulse,
+      builder: (context, child) {
+        return Container(
+          width: 60,
+          height: 60,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppTheme.accentOrange.withValues(alpha: pulse.value),
+              width: 3,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.accentOrange.withValues(
+                  alpha: pulse.value * 0.6,
+                ),
+                blurRadius: 18,
+                spreadRadius: 2,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -23,7 +23,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
 
   final List<_OnboardingSlide> _slides = const [
     _OnboardingSlide(
-      icon: Icons.calendar_month_rounded,
+      assetImage: 'assets/images/logo.png',
       gradientColors: [Color(0xFFFF6B35), Color(0xFFFF8F66)],
       title: '¡Bienvenido a Kuidia!',
       description:
@@ -213,22 +213,34 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
             child: Container(
               width: 130,
               height: 130,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: slide.gradientColors,
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(38),
-                boxShadow: [
-                  BoxShadow(
-                    color: slide.gradientColors[0].withValues(alpha: 0.4),
-                    blurRadius: 30,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Icon(slide.icon, color: Colors.white, size: 65),
+              decoration: slide.assetImage != null
+                  ? null
+                  : BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: slide.gradientColors,
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(38),
+                      boxShadow: [
+                        BoxShadow(
+                          color: slide.gradientColors[0].withValues(alpha: 0.4),
+                          blurRadius: 30,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+              child: slide.assetImage != null
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(38),
+                      child: Image.asset(
+                        slide.assetImage!,
+                        width: 130,
+                        height: 130,
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  : Icon(slide.icon, color: Colors.white, size: 65),
             ),
           ),
 
@@ -466,13 +478,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
 }
 
 class _OnboardingSlide {
-  final IconData icon;
+  final IconData? icon;
+  final String? assetImage;
   final List<Color> gradientColors;
   final String title;
   final String description;
 
   const _OnboardingSlide({
-    required this.icon,
+    this.icon,
+    this.assetImage,
     required this.gradientColors,
     required this.title,
     required this.description,

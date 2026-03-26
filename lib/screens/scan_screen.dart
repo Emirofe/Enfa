@@ -7,6 +7,7 @@ import '../models/event.dart';
 import '../providers/providers.dart';
 import '../services/ocr_service.dart';
 import '../widgets/common_widgets.dart';
+import '../main.dart';
 
 class ScanScreen extends ConsumerStatefulWidget {
   const ScanScreen({super.key});
@@ -121,10 +122,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       );
-      setState(() {
-        _hasResult = false;
-        _medications = [];
-      });
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const MainNavigation(initialIndex: 0)),
+        (route) => false,
+      );
     }
   }
 
@@ -182,7 +184,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
 
           // Vista previa de escaneo (más pequeña)
           Container(
-            height: 220,
+            height: 170,
             width: double.infinity,
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
@@ -197,7 +199,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
               children: [
                 // Esquinas del marco
                 CustomPaint(
-                  size: const Size(double.infinity, 220),
+                  size: const Size(double.infinity, 170),
                   painter: _ScanFramePainter(
                     color: AppTheme.accentOrange,
                     progress: _scanLine.value,
@@ -209,7 +211,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                   animation: _scanLine,
                   builder: (context, child) {
                     return Positioned(
-                      top: 25 + (_scanLine.value * 170),
+                      top: 20 + (_scanLine.value * 130),
                       left: 30,
                       right: 30,
                       child: Container(
@@ -283,9 +285,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
             // Botón principal - Tomar Foto (naranja)
             LargeButton(
               label: 'Tomar Foto',
-              icon: Icons.camera_alt_rounded,
               onPressed: () => _pickAndScan(ImageSource.camera),
-              height: 60, // Ligeramente más pequeño
+              height: 52,
             ),
 
             const SizedBox(height: 14),
@@ -295,7 +296,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
               onTap: () => _pickAndScan(ImageSource.gallery),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 14), // Ligeramente más pequeño
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),
@@ -306,30 +307,17 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                     width: 1.5,
                   ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.photo_library_rounded,
-                      color: isDarkMode
-                          ? AppTheme.textLight
-                          : AppTheme.textMainLight,
-                      size: 26,
-                    ),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Text(
-                        'Buscar en mis Fotos',
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              color: isDarkMode
-                                  ? AppTheme.textLight
-                                  : AppTheme.textMainLight,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w500,
-                            ),
-                      ),
-                    ),
-                  ],
+                child: Center(
+                  child: Text(
+                    'Buscar en mis Fotos',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: isDarkMode
+                              ? AppTheme.textLight
+                              : AppTheme.textMainLight,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w500,
+                        ),
+                  ),
                 ),
               ),
             ),

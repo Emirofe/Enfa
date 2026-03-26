@@ -248,22 +248,24 @@ class _RangeCalendarSheetState extends State<_RangeCalendarSheet> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.info_outline_rounded,
-                size: 18,
-                color: widget.isDarkMode ? AppTheme.textMuted : AppTheme.textMutedLight),
-            const SizedBox(width: 6),
-            Text(
-              _startDate == null
-                  ? 'Toca el día de inicio'
-                  : _endDate == null
-                      ? 'Ahora toca el día final'
-                      : '${dateFormat.format(_startDate!)} → ${dateFormat.format(_endDate!)}',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                color: _startDate != null && _endDate != null
-                    ? AppTheme.accentOrange
-                    : (widget.isDarkMode ? AppTheme.textMuted : AppTheme.textMutedLight),
+            Expanded(
+              child: Text(
+                _startDate == null
+                    ? 'Toca el día de inicio y luego el dia final.\nSi es permanente, elige el día inicial y toca "Uso Continuo" abajo.'
+                    : _endDate == null
+                        ? 'Ahora toca el día final o elige "Uso Continuo".'
+                        : _endDate!.year == 2099
+                            ? '${dateFormat.format(_startDate!)} → Permanente'
+                            : '${dateFormat.format(_startDate!)} → ${dateFormat.format(_endDate!)}',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  height: 1.4,
+                  color: _startDate != null
+                      ? AppTheme.accentOrange
+                      : (widget.isDarkMode ? AppTheme.textMuted : AppTheme.textMutedLight),
+                ),
               ),
             ),
           ],
@@ -313,25 +315,72 @@ class _RangeCalendarSheetState extends State<_RangeCalendarSheet> {
           ),
         );
       },
-      bottomButtons: Row(
+      bottomButtons: Column(
         children: [
-          Expanded(
-            child: _SecondaryButton(
-              label: 'Cancelar',
-              isDarkMode: widget.isDarkMode,
-              onTap: () => Navigator.pop(context),
+          if (_startDate != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: GestureDetector(
+                  onTap: () {
+                    // Si se marca permanente, el end date es en el año 2099
+                    Navigator.pop(
+                      context,
+                      DateTimeRange(
+                        start: _startDate!,
+                        end: DateTime(2099, 12, 31),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      color: AppTheme.accentOrange.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppTheme.accentOrange, width: 1.5),
+                    ),
+                    alignment: Alignment.center,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.all_inclusive_rounded, color: AppTheme.accentOrange),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Uso continuo (Permanente)',
+                          style: const TextStyle(
+                            color: AppTheme.accentOrange,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _PrimaryButton(
-              label: 'Aceptar',
-              enabled: hasRange,
-              onTap: hasRange
-                  ? () => Navigator.pop(
-                      context, DateTimeRange(start: _startDate!, end: _endDate!))
-                  : null,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: _SecondaryButton(
+                  label: 'Cancelar',
+                  isDarkMode: widget.isDarkMode,
+                  onTap: () => Navigator.pop(context),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _PrimaryButton(
+                  label: 'Aceptar',
+                  enabled: hasRange,
+                  onTap: hasRange
+                      ? () => Navigator.pop(
+                          context, DateTimeRange(start: _startDate!, end: _endDate!))
+                      : null,
+                ),
+              ),
+            ],
           ),
         ],
       ),

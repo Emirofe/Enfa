@@ -110,7 +110,7 @@ class _SplashScreenState extends State<SplashScreen>
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(gradient: AppTheme.primaryGradient),
+        decoration: const BoxDecoration(color: AppTheme.backgroundLight),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -130,20 +130,16 @@ class _SplashScreenState extends State<SplashScreen>
                 width: 130,
                 height: 130,
                 decoration: BoxDecoration(
-                  gradient: AppTheme.orangeGradient,
                   borderRadius: BorderRadius.circular(35),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.accentOrange.withValues(alpha: 0.5),
-                      blurRadius: 30,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
                 ),
-                child: const Icon(
-                  Icons.calendar_month_rounded,
-                  size: 70,
-                  color: Colors.white,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(35),
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    width: 130,
+                    height: 130,
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
             ),
@@ -164,7 +160,10 @@ class _SplashScreenState extends State<SplashScreen>
               },
               child: Text(
                 'Kuidia',
-                style: AppTheme.heading1.copyWith(fontSize: 38),
+                style: AppTheme.heading1.copyWith(
+                  fontSize: 38,
+                  color: AppTheme.accentOrange,
+                ),
               ),
             ),
 
@@ -179,7 +178,7 @@ class _SplashScreenState extends State<SplashScreen>
               child: Text(
                 'Tu compañero de salud diario',
                 style: AppTheme.bodyMedium.copyWith(
-                  color: AppTheme.textMuted,
+                  color: AppTheme.textMutedLight,
                   fontSize: 20,
                 ),
               ),

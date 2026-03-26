@@ -66,18 +66,67 @@ class EventsNotifier extends AsyncNotifier<List<AgendaEvent>> {
   Future<void> markCompleted(String id, bool completed) async {
     final db = ref.read(databaseProvider);
     final notifier = ref.read(notificationProvider);
+    
+    final eventsList = await db.getEvents();
+    final event = eventsList.firstWhere((e) => e.id == id);
 
-    await db.markEventCompleted(id, completed);
     if (completed) {
       await notifier.cancelNotification(id);
+      
+      // Auto-generar la siguiente dosis si es medicamento con frecuencia
+      if (event.type == EventType.medication && event.frequency != null) {
+        DateTime? nextDate;
+        
+        switch (event.frequency) {
+          case 'Cada 8 hrs':
+            nextDate = event.dateTime.add(const Duration(hours: 8));
+            break;
+          case 'Cada 12 hrs':
+            nextDate = event.dateTime.add(const Duration(hours: 12));
+            break;
+          case 'Cada 24 hrs':
+            nextDate = event.dateTime.add(const Duration(hours: 24));
+            break;
+          case 'Una vez a la semana':
+            nextDate = event.dateTime.add(const Duration(days: 7));
+            break;
+        }
+
+        // Verificar que no sobrepase el periodo establecido (si lo hay)
+        if (nextDate != null && (event.endDate == null || nextDate.isBefore(event.endDate!))) {
+          // Actualizamos el evento actual para desplazarlo hacia el futuro
+          // De esta manera no se "tacha" y deja basura atras, sino que avanza
+          final advancedEvent = event.copyWith(
+            dateTime: nextDate,
+            isCompleted: false,
+          );
+          await db.updateEvent(advancedEvent);
+          if (advancedEvent.dateTime.isAfter(DateTime.now())) {
+            await notifier.scheduleNotification(advancedEvent);
+          }
+        } else {
+           // Si ya no genera más dosis, lo marcamos completado simplemente
+           await db.markEventCompleted(id, true);
+        }
+      } else {
+        // Si no es un medicamento repetitivo, se completa normal
+        await db.markEventCompleted(id, true);
+      }
+    } else {
+      // Re-agendar si se desmarcó accidentalmente y la fecha es futura
+      await db.markEventCompleted(id, false);
+      if (event.dateTime.isAfter(DateTime.now())) {
+        await notifier.scheduleNotification(event);
+      }
     }
 
     state = AsyncData(await db.getEvents());
   }
 
   Future<void> snoozeEvent(AgendaEvent event) async {
-    final notifier = ref.read(notificationProvider);
-    await notifier.snoozeNotification(event);
+    final snoozedTime = DateTime.now().add(const Duration(minutes: 10));
+    final snoozedEvent = event.copyWith(dateTime: snoozedTime);
+    await updateEvent(snoozedEvent);
   }
 
   Future<void> refresh() async {

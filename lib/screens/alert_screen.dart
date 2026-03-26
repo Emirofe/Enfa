@@ -408,7 +408,7 @@ class _AlertScreenState extends ConsumerState<AlertScreen>
               padding: const EdgeInsets.symmetric(horizontal: 50),
               child: LargeButton(
                 label: 'Volver',
-                onPressed: () => Navigator.pop(context),
+                onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
               ),
             ),
           ],

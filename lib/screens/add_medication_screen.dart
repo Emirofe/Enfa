@@ -30,8 +30,8 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
   final _doseController = TextEditingController();
   final _descController = TextEditingController();
   final _locationController = TextEditingController();
-  String _selectedFrequency = 'Diario';
-  TimeOfDay _selectedTime = const TimeOfDay(hour: 8, minute: 0);
+  String _selectedFrequency = 'Cada 24 hrs';
+  TimeOfDay _selectedTime = TimeOfDay.now();
   DateTime _selectedDate = DateTime.now();
   DateTime? _startDate;
   DateTime? _endDate;
@@ -45,8 +45,8 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
   final List<String> _frequencies = [
     'Cada 8 hrs',
     'Cada 12 hrs',
-    'Diario',
-    'Semanal',
+    'Cada 24 hrs',
+    'Una vez a la semana',
   ];
 
   final List<Map<String, dynamic>> _eventTypes = [
@@ -83,11 +83,13 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
       _doseController.text = widget.prefillEvent!.dose ?? '';
       _descController.text = widget.prefillEvent!.description ?? '';
       _locationController.text = widget.prefillEvent!.location ?? '';
-      _selectedFrequency = widget.prefillEvent!.frequency ?? 'Diario';
+      _selectedFrequency = widget.prefillEvent!.frequency ?? 'Cada 24 hrs';
       _selectedTime = TimeOfDay.fromDateTime(widget.prefillEvent!.dateTime);
       _selectedDate = widget.prefillEvent!.dateTime;
-      _selectedType =
-          widget.prefillEvent!.type.index.clamp(0, _eventTypes.length - 1);
+      _selectedType = widget.prefillEvent!.type.index.clamp(
+        0,
+        _eventTypes.length - 1,
+      );
       _photoPath = widget.prefillEvent!.imagePath;
       _startDate = widget.prefillEvent!.startDate;
       _endDate = widget.prefillEvent!.endDate;
@@ -148,9 +150,7 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         decoration: BoxDecoration(
           color: isDarkMode ? AppTheme.cardDark : Colors.white,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(28),
-          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -166,8 +166,9 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
             ),
             Text(
               'Agregar foto',
-              style:
-                  Theme.of(ctx).textTheme.displayMedium?.copyWith(fontSize: 20),
+              style: Theme.of(
+                ctx,
+              ).textTheme.displayMedium?.copyWith(fontSize: 20),
             ),
             const SizedBox(height: 20),
             _photoOption(
@@ -253,18 +254,9 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
 
   // ──── Fecha (solo Cita Médica) ────
   Future<void> _pickDate() async {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await MonthCalendarPicker.show(
+      context,
       initialDate: _selectedDate,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-      builder: (context, child) {
-        return Theme(
-          data: _calendarTheme(isDarkMode),
-          child: child!,
-        );
-      },
     );
     if (picked != null) {
       setState(() => _selectedDate = picked);
@@ -306,7 +298,9 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
           backgroundColor: AppTheme.alertRed,
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 90),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       );
       return;
@@ -323,10 +317,9 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
       _selectedTime.minute,
     );
 
-    final scheduledDate =
-        (!_isAppointment && dateTime.isBefore(DateTime.now()))
-            ? dateTime.add(const Duration(days: 1))
-            : dateTime;
+    final scheduledDate = (!_isAppointment && dateTime.isBefore(DateTime.now()))
+        ? dateTime.add(const Duration(days: 1))
+        : dateTime;
 
     final event = AgendaEvent(
       id: _isEditMode ? widget.prefillEvent!.id : const Uuid().v4(),
@@ -437,10 +430,7 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // ──── Tipo de evento ────
-          _buildAnimatedField(
-            fieldIndex++,
-            _buildTypeSelector(isDarkMode),
-          ),
+          _buildAnimatedField(fieldIndex++, _buildTypeSelector(isDarkMode)),
 
           const SizedBox(height: 24),
 
@@ -468,10 +458,7 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
               ),
             ),
             const SizedBox(height: 24),
-            _buildAnimatedField(
-              fieldIndex++,
-              _buildPhotoField(isDarkMode),
-            ),
+            _buildAnimatedField(fieldIndex++, _buildPhotoField(isDarkMode)),
           ],
 
           // ──── Campo solo de Cita Médica ────
@@ -487,19 +474,13 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
               ),
             ),
             const SizedBox(height: 24),
-            _buildAnimatedField(
-              fieldIndex++,
-              _buildDateField(isDarkMode),
-            ),
+            _buildAnimatedField(fieldIndex++, _buildDateField(isDarkMode)),
           ],
 
           const SizedBox(height: 24),
 
           // ──── Hora (todos) ────
-          _buildAnimatedField(
-            fieldIndex++,
-            _buildTimeField(isDarkMode),
-          ),
+          _buildAnimatedField(fieldIndex++, _buildTimeField(isDarkMode)),
 
           // ──── Frecuencia (solo Medicamento) ────
           if (_isMedication) ...[
@@ -513,10 +494,7 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
           // ──── Rango de fechas (Medicamento y Actividad) ────
           if (_isMedication || _isActivity) ...[
             const SizedBox(height: 24),
-            _buildAnimatedField(
-              fieldIndex++,
-              _buildDateRangeField(isDarkMode),
-            ),
+            _buildAnimatedField(fieldIndex++, _buildDateRangeField(isDarkMode)),
           ],
 
           const SizedBox(height: 24),
@@ -529,8 +507,8 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
               hint: _isMedication
                   ? 'Ej: Tomar con alimentos'
                   : _isAppointment
-                      ? 'Ej: Llevar estudios de laboratorio'
-                      : 'Ej: Llevar agua',
+                  ? 'Ej: Llevar estudios de laboratorio'
+                  : 'Ej: Llevar agua',
               controller: _descController,
               icon: Icons.notes_rounded,
               maxLines: 2,
@@ -575,8 +553,10 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
         Text(
           'Tipo de evento',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: AppTheme.textMuted,
-            fontWeight: FontWeight.w500,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppTheme.textLight
+                : Colors.black87,
+            fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 10),
@@ -603,9 +583,7 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
                     border: Border.all(
                       color: isSelected
                           ? AppTheme.accentOrange
-                          : (isDarkMode
-                                ? Colors.transparent
-                                : AppTheme.borderLight),
+                          : (isDarkMode ? Colors.transparent : Colors.black87),
                       width: 2,
                     ),
                   ),
@@ -615,7 +593,9 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
                         type['icon'] as IconData,
                         color: isSelected
                             ? AppTheme.accentOrange
-                            : AppTheme.textMuted,
+                            : (isDarkMode
+                                  ? AppTheme.textMuted
+                                  : Colors.black87),
                         size: 30,
                       ),
                       const SizedBox(height: 8),
@@ -624,9 +604,12 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
                         style: AppTheme.captionText.copyWith(
                           color: isSelected
                               ? AppTheme.accentOrange
-                              : AppTheme.textMuted,
-                          fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.w400,
+                              : (isDarkMode
+                                    ? AppTheme.textMuted
+                                    : Colors.black87),
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                           fontSize: 12,
                         ),
                         textAlign: TextAlign.center,
@@ -655,8 +638,10 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
         Text(
           label,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: AppTheme.textMuted,
-            fontWeight: FontWeight.w500,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppTheme.textLight
+                : Colors.black87,
+            fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 10),
@@ -680,8 +665,10 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
         Text(
           'Foto del medicamento (opcional)',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: AppTheme.textMuted,
-            fontWeight: FontWeight.w500,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppTheme.textLight
+                : Colors.black87,
+            fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 10),
@@ -762,10 +749,7 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
                         ? AppTheme.cardDark
                         : Theme.of(context).scaffoldBackgroundColor,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: AppTheme.accentOrange,
-                      width: 2,
-                    ),
+                    border: Border.all(color: AppTheme.accentOrange, width: 2),
                   ),
                   child: Column(
                     children: [
@@ -798,8 +782,8 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
         Text(
           'Fecha',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: AppTheme.textMuted,
-            fontWeight: FontWeight.w500,
+            color: isDarkMode ? AppTheme.textLight : Colors.black87,
+            fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 10),
@@ -815,7 +799,7 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
               borderRadius: AppTheme.inputRadius,
               border: isDarkMode
                   ? null
-                  : Border.all(color: AppTheme.borderLight),
+                  : Border.all(color: Colors.black54, width: 1.5),
             ),
             child: Row(
               children: [
@@ -871,8 +855,8 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
         Text(
           'Hora',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: AppTheme.textMuted,
-            fontWeight: FontWeight.w500,
+            color: isDarkMode ? AppTheme.textLight : Colors.black87,
+            fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 10),
@@ -900,9 +884,9 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
                 const SizedBox(width: 14),
                 Text(
                   _selectedTime.format(context),
-                  style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                    fontSize: 28,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.displayMedium?.copyWith(fontSize: 28),
                 ),
                 const Spacer(),
                 Container(
@@ -940,8 +924,8 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
         Text(
           'Frecuencia',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: AppTheme.textMuted,
-            fontWeight: FontWeight.w500,
+            color: isDarkMode ? AppTheme.textLight : Colors.black87,
+            fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 10),
@@ -968,7 +952,7 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
                   borderRadius: BorderRadius.circular(14),
                   border: isDarkMode || isSelected
                       ? null
-                      : Border.all(color: AppTheme.borderLight),
+                      : Border.all(color: Colors.black54, width: 1.5),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
@@ -982,9 +966,10 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
                 child: Text(
                   freq,
                   style: AppTheme.bodyMedium.copyWith(
-                    color: isSelected ? Colors.white : AppTheme.textMuted,
-                    fontWeight:
-                        isSelected ? FontWeight.w600 : FontWeight.w400,
+                    color: isSelected
+                        ? Colors.white
+                        : (isDarkMode ? AppTheme.textMuted : Colors.black87),
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                     fontSize: 16,
                   ),
                 ),
@@ -1006,8 +991,8 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
         Text(
           'Período (¿de qué día a qué día?)',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: AppTheme.textMuted,
-            fontWeight: FontWeight.w500,
+            color: isDarkMode ? AppTheme.textLight : Colors.black87,
+            fontWeight: FontWeight.bold,
           ),
         ),
         const SizedBox(height: 10),
@@ -1023,7 +1008,7 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
               borderRadius: AppTheme.inputRadius,
               border: isDarkMode
                   ? null
-                  : Border.all(color: AppTheme.borderLight),
+                  : Border.all(color: Colors.black54, width: 1.5),
             ),
             child: hasRange
                 ? Row(
@@ -1036,7 +1021,9 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
                       const SizedBox(width: 12),
                       Flexible(
                         child: _dateChip(
-                            dateFormat.format(_startDate!), isDarkMode),
+                          dateFormat.format(_startDate!),
+                          isDarkMode,
+                        ),
                       ),
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 6),
@@ -1048,7 +1035,9 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
                       ),
                       Flexible(
                         child: _dateChip(
-                            dateFormat.format(_endDate!), isDarkMode),
+                          _endDate!.year == 3000 ? 'Permanente' : dateFormat.format(_endDate!),
+                          isDarkMode,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Container(
@@ -1064,12 +1053,12 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
                         ),
                         child: Text(
                           'Cambiar',
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: isDarkMode ? Colors.white : Colors.black,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: isDarkMode ? Colors.white : Colors.black,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
                         ),
                       ),
                     ],
@@ -1084,10 +1073,12 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
                       const SizedBox(width: 14),
                       Text(
                         'Toca para seleccionar',
-                        style:
-                            Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppTheme.textMuted,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: isDarkMode
+                              ? AppTheme.textMuted
+                              : Colors.black87,
                           fontSize: 16,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ],
@@ -1113,31 +1104,6 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
           color: AppTheme.accentOrange,
         ),
         overflow: TextOverflow.ellipsis,
-      ),
-    );
-  }
-
-  // ──── Tema del calendario ────
-  ThemeData _calendarTheme(bool isDarkMode) {
-    final base = isDarkMode ? ThemeData.dark() : ThemeData.light();
-    return base.copyWith(
-      colorScheme: isDarkMode
-          ? ColorScheme.dark(
-              primary: AppTheme.accentOrange,
-              onPrimary: Colors.white,
-              surface: const Color(0xFF2D2D3A),
-              onSurface: Colors.white,
-            )
-          : ColorScheme.light(
-              primary: AppTheme.accentOrange,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: Colors.black,
-            ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: AppTheme.accentOrange,
-        ),
       ),
     );
   }
@@ -1177,16 +1143,16 @@ class _AddMedicationScreenState extends ConsumerState<AddMedicationScreen>
             const SizedBox(height: 30),
             Text(
               '¡Guardado!',
-              style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                fontSize: 30,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.displayLarge?.copyWith(fontSize: 30),
             ),
             const SizedBox(height: 12),
             Text(
               'El evento se agregó a Kuidia',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                fontSize: 18,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(fontSize: 18),
             ),
             const SizedBox(height: 40),
             Padding(

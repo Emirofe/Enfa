@@ -48,16 +48,17 @@ class NotificationService {
     if (scheduledDate.isBefore(tz.TZDateTime.now(tz.local))) return;
 
     final androidDetails = AndroidNotificationDetails(
-      'kuidia_reminders',
-      'Recordatorios de Kuidia',
-      channelDescription: 'Notificaciones de medicamentos y eventos',
-      importance: Importance.high,
-      priority: Priority.high,
+      'kuidia_alarms_v1',
+      'Alarmas de Kuidia',
+      channelDescription: 'Alertas importantes y alarmas de medicamentos',
+      importance: Importance.max,
+      priority: Priority.max,
       icon: '@mipmap/ic_launcher',
       largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
-      sound: const RawResourceAndroidNotificationSound('tranquil'),
+      sound: const RawResourceAndroidNotificationSound('professional'),
       enableVibration: true,
       autoCancel: true,
+      fullScreenIntent: true,
       styleInformation: BigTextStyleInformation(
         _notificationBody(event),
         contentTitle: '¡Recordatorio!',
@@ -75,7 +76,7 @@ class NotificationService {
       _notificationBody(event),
       scheduledDate,
       details,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.alarmClock,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
       payload: event.id,
@@ -99,14 +100,15 @@ class NotificationService {
     ).add(const Duration(minutes: 10));
 
     final androidDetails = const AndroidNotificationDetails(
-      'kuidia_reminders',
-      'Recordatorios de Kuidia',
-      channelDescription: 'Notificaciones de medicamentos y eventos',
-      importance: Importance.high,
-      priority: Priority.high,
+      'kuidia_alarms_v1',
+      'Alarmas de Kuidia',
+      channelDescription: 'Alertas importantes y alarmas de medicamentos',
+      importance: Importance.max,
+      priority: Priority.max,
       icon: '@mipmap/ic_launcher',
-      sound: RawResourceAndroidNotificationSound('tranquil'),
+      sound: RawResourceAndroidNotificationSound('professional'),
       enableVibration: true,
+      fullScreenIntent: true,
     );
 
     final details = NotificationDetails(android: androidDetails);
@@ -117,7 +119,7 @@ class NotificationService {
       '(Pospuesto) ${_notificationBody(event)}',
       snoozeTime,
       details,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.alarmClock,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
       payload: event.id,

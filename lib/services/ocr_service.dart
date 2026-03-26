@@ -444,7 +444,7 @@ class OcrService {
       r'(?:cada\s*\d+\s*(?:horas?|hrs?|h)|cada\s*evacuaci[oó]n(?:\s*l[ií]quida)?|\d+\s*veces?\s*al\s*d[ií]a|diaria(?:mente)?|en\s*ayunas|antes?\s*de\s*(?:comer|dormir)|despu[eé]s?\s*de\s*comer|por\s*la\s*(?:mañana|noche|tarde)|al\s*medio\s*d[ií]a)',
       caseSensitive: false,
     ).firstMatch(text);
-    if (match == null) return 'Diario';
+    if (match == null) return 'Cada 24 hrs';
     return _normalizeFrequency(match.group(0)!);
   }
 
@@ -454,9 +454,9 @@ class OcrService {
     if (RegExp(r'cada\s*6').hasMatch(lower)) return 'Cada 6 hrs';
     if (RegExp(r'cada\s*8').hasMatch(lower)) return 'Cada 8 hrs';
     if (RegExp(r'cada\s*12').hasMatch(lower)) return 'Cada 12 hrs';
-    if (RegExp(r'cada\s*24').hasMatch(lower)) return 'Diario';
+    if (RegExp(r'cada\s*24').hasMatch(lower)) return 'Cada 24 hrs';
     if (lower.contains('evacuaci')) return 'Cada evacuación';
-    if (lower.contains('diaria')) return 'Diario';
+    if (lower.contains('diaria')) return 'Cada 24 hrs';
     if (lower.contains('ayunas')) return 'En ayunas';
     if (lower.contains('medio')) return 'Al medio día';
     if (lower.contains('mañana')) return 'Por la mañana';

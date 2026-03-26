@@ -140,8 +140,8 @@ class _ScrollTimePickerState extends State<ScrollTimePicker> {
   int _selectedMinute = 0; // index 0-11 => display 00,05,...,55
   int _selectedPeriod = 0; // 0 = AM, 1 = PM
 
-  static const int _minuteStep = 5;
-  static const int _minuteCount = 12; // 60 / 5
+  static const int _minuteStep = 1;
+  static const int _minuteCount = 60; // 60 / 1
 
   @override
   void initState() {

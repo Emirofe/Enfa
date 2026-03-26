@@ -8,6 +8,7 @@ import 'screens/scan_screen.dart';
 import 'screens/add_medication_screen.dart';
 import 'screens/alert_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/manage_events_screen.dart';
 import 'models/event.dart';
 import 'services/notification_service.dart';
 import 'providers/providers.dart';
@@ -159,6 +160,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation>
   final List<Widget> _pages = const [
     HomeScreen(),
     ScanScreen(),
+    ManageEventsScreen(),
     SettingsScreen(),
   ];
 
@@ -265,8 +267,8 @@ class _MainNavigationState extends ConsumerState<MainNavigation>
           _navItem(Icons.home_rounded, 'Inicio', 0, isDarkMode),
           _navItem(Icons.document_scanner_rounded, 'Escanear', 1, isDarkMode),
           const SizedBox(width: 60),
-          _navItem(Icons.settings_rounded, 'Ajustes', 2, isDarkMode),
-          const SizedBox(width: 70),
+          _navItem(Icons.edit_note_rounded, 'Editar', 2, isDarkMode),
+          _navItem(Icons.settings_rounded, 'Ajustes', 3, isDarkMode),
         ],
       ),
     );
